@@ -10,12 +10,14 @@ dependencies = [
     "psycopg[binary]>=3.2",    # driver de PostgreSQL
     "alembic>=1.14",           # migraciones
     "pydantic-settings>=2.6",  # configuración desde variables de entorno
+    "httpx>=0.28",             # cliente HTTP de los scrapers
+    "beautifulsoup4>=4.12",    # extracción de texto de páginas HTML
+    "lxml>=5.3",               # parser rápido para BeautifulSoup
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.3",
-    "httpx>=0.28", # lo necesita el TestClient de FastAPI
     "ruff>=0.8",
     "mypy>=1.13",
 ]
