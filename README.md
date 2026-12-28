@@ -3,7 +3,7 @@
 Mapa de la capacidad disponible en la red eléctrica española y radar de proyectos detectados en
 boletines oficiales (BOE, BOPA, BOJA…), clasificados con IA.
 
-> Estado: **paso 2 de 6** (scraper del BOE). Ver [PLAN.md](PLAN.md) para el plan completo y las
+> Estado: **paso 3 de 6** (capacidad de red de i-DE). Ver [PLAN.md](PLAN.md) para el plan completo y las
 > decisiones de diseño.
 
 ## Stack
@@ -52,6 +52,25 @@ Notas:
 - Domingos y días sin BOE quedan como `empty`, no como fallo.
 - Si cambia la estructura del sumario, la ejecución queda como `failed` con la respuesta
   guardada en `raw_payload` para diagnosticarlo.
+
+## Capacidad de red (i-DE)
+
+Descarga el CSV mensual de capacidad de acceso de generación que publica i-DE (Iberdrola) en
+el formato estándar de la CNMC (Resolución de 30/04/2025, BOE-A-2025-9913) y guarda
+subestaciones, puntos de conexión y un histórico de capacidad por fecha de publicación.
+
+```sh
+uv run python -m app.scrapers ide                    # última publicación
+uv run python -m app.scrapers ide --date 2026-09-30  # la vigente en esa fecha (histórico)
+```
+
+Notas:
+- Las coordenadas vienen en UTM ETRS89 (huso 30, 28 en Canarias y 31 en Baleares) y PostGIS
+  las convierte a WGS84 (SRID 4326) al guardar.
+- Una subestación tiene varios puntos de conexión, incluso a la misma tensión: la clave es el
+  identificador del punto de conexión.
+- El parser es común al formato CNMC: otra distribuidora solo necesita su propio `fetch`.
+- La capacidad publicada es orientativa: cada solicitud requiere un estudio individual.
 
 ## Tests y calidad
 

@@ -33,11 +33,14 @@ tests vale más que algo grande a medias.
    Interfaz común `fetch → parse → normalize → save`; idempotente con `UNIQUE` sobre el
    identificador BOE (`BOE-A-…`/`BOE-B-…`); hash del texto normalizado, no del HTML;
    fixtures reales. Tablas: `sources`, `scraper_runs`, `bulletins`.
-3. **Capacidad de red** — una sola distribuidora. La capacidad se publica **por barra/nudo**
-   (> 1 kV), mensualmente, según la Circular CNMC 1/2021 (generación), la 1/2024 (demanda) y la
-   resolución de formatos de la CNMC. Tablas: `grid_nodes` (subestación, barra, tensión, gestor,
-   geometría) y `capacity_snapshots` (tipo generación/demanda, disponible, ocupada, pendiente
-   MW, fecha del dato, fuente). En el mapa: aviso de que el dato es orientativo.
+3. ✅ **Capacidad de red** — i-DE (Iberdrola, R1-001): CSV mensual en el formato estándar de la
+   CNMC (Resolución de 30/04/2025), 2.989 puntos de conexión en 31 provincias. La capacidad se
+   publica **por punto de conexión** (varios por subestación, incluso a la misma tensión).
+   Tablas: `substations` (código, provincia, municipio, nudo de afección en la red de
+   transporte, ubicación en SRID 4326), `grid_nodes` (punto de conexión, tensión) y
+   `capacity_snapshots` (disponible, ocupada, admitida y no resuelta MW, reserva por concurso,
+   Scc, nudo 0*, posiciones, fecha y fuente). Pendiente: el fichero de demanda (otras columnas)
+   y más distribuidoras. En el mapa: aviso de que el dato es orientativo.
 4. **Clasificación con IA** — taxonomía cerrada (abajo), prompt versionado, JSON validado con
    Pydantic (`categoria`, `tecnologia`, `confianza`, `resumen`, `entidades`: promotor, MW,
    provincia). Se guarda la entrada, el modelo y la versión del prompt. Si falla: reintento y
