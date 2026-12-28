@@ -1,0 +1,229 @@
+{
+  "status": {
+    "code": "200",
+    "text": "ok"
+  },
+  "data": {
+    "sumario": {
+      "metadatos": {
+        "publicacion": "BOE",
+        "fecha_publicacion": "20261222"
+      },
+      "diario": [
+        {
+          "numero": "316",
+          "sumario_diario": {
+            "identificador": "BOE-S-2026-316",
+            "url_pdf": {
+              "szBytes": "484780",
+              "szKBytes": "473",
+              "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-S-2026-316.pdf"
+            }
+          },
+          "seccion": [
+            {
+              "codigo": "1",
+              "nombre": "I. Disposiciones generales",
+              "departamento": [
+                {
+                  "codigo": "7723",
+                  "nombre": "JEFATURA DEL ESTADO",
+                  "epigrafe": [
+                    {
+                      "nombre": "Medidas urgentes",
+                      "item": [
+                        {
+                          "identificador": "BOE-A-2026-26785",
+                          "control": "2026/20278",
+                          "titulo": "Real Decreto-ley 47/2026, de 21 de diciembre, de medidas urgentes en materia económica y empresarial.",
+                          "url_pdf": {
+                            "szBytes": "220645",
+                            "szKBytes": "215",
+                            "pagina_inicial": "174019",
+                            "pagina_final": "174024",
+                            "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-A-2026-26785.pdf"
+                          },
+                          "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+                          "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-26785"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "codigo": "3",
+              "nombre": "III. Otras disposiciones",
+              "departamento": [
+                {
+                  "codigo": "9575",
+                  "nombre": "MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA Y EL RETO DEMOGRÁFICO",
+                  "epigrafe": [
+                    {
+                      "nombre": "Gas natural. Precios",
+                      "item": {
+                        "identificador": "BOE-A-2026-26904",
+                        "control": "2026/19825",
+                        "titulo": "Resolución de 4 de diciembre de 2026, de la Dirección General de Política Energética y Minas, por la que se fijan los precios del combustible gas natural del año 2025 a aplicar en la liquidación de dicho ejercicio de los grupos generadores ubicados en los territorios no peninsulares.",
+                        "url_pdf": {
+                          "szBytes": "306773",
+                          "szKBytes": "300",
+                          "pagina_inicial": "174998",
+                          "pagina_final": "175003",
+                          "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-A-2026-26904.pdf"
+                        },
+                        "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26904",
+                        "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-26904"
+                      }
+                    },
+                    {
+                      "nombre": "Sistema eléctrico",
+                      "item": {
+                        "identificador": "BOE-A-2026-26905",
+                        "control": "2026/19910",
+                        "titulo": "Resolución de 27 de noviembre de 2026, de la Secretaría de Estado de Energía, por la que se aprueba el procedimiento de operación de aplicación al servicio de capacidad.",
+                        "url_pdf": {
+                          "szBytes": "423368",
+                          "szKBytes": "413",
+                          "pagina_inicial": "175004",
+                          "pagina_final": "175029",
+                          "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-A-2026-26905.pdf"
+                        },
+                        "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26905",
+                        "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-26905"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "codigo": "5B",
+              "nombre": "V. Anuncios. - B. Otros anuncios oficiales",
+              "departamento": [
+                {
+                  "codigo": "9593",
+                  "nombre": "MINISTERIO DE POLÍTICA TERRITORIAL Y MEMORIA DEMOCRÁTICA",
+                  "item": {
+                    "identificador": "BOE-B-2026-42004",
+                    "titulo": "Anuncio del Área de Industria y Energía de la Delegación del Gobierno en Extremadura, por el que se somete a Información Pública la solicitud de Autorización Administrativa Previa y Autorización Administrativa de Construcción del módulo de almacenamiento por baterías \"BAT Núñez de Balboa\" y su infraestructura de evacuación en la provincia de Badajoz. Exp.: PFOT-031-ALM.",
+                    "url_pdf": {
+                      "szBytes": "231300",
+                      "szKBytes": "226",
+                      "pagina_inicial": "68403",
+                      "pagina_final": "68407",
+                      "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-B-2026-42004.pdf"
+                    },
+                    "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42004",
+                    "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-B-2026-42004"
+                  }
+                },
+                {
+                  "codigo": "9575",
+                  "nombre": "MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA Y EL RETO DEMOGRÁFICO",
+                  "item": [
+                    {
+                      "identificador": "BOE-B-2026-42011",
+                      "titulo": "Anuncio de la Confederación Hidrográfica del Duero, O.A, de información pública de la concesión de un aprovechamiento de aguas subterráneas, en el término municipal de Riofrío de Aliste (Zamora). Ref. exp.: C-0360/2026 (INTEGRA-AYE) ZA.",
+                      "url_pdf": {
+                        "szBytes": "209748",
+                        "szKBytes": "205",
+                        "pagina_inicial": "68419",
+                        "pagina_final": "68420",
+                        "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-B-2026-42011.pdf"
+                      },
+                      "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42011",
+                      "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-B-2026-42011"
+                    },
+                    {
+                      "identificador": "BOE-B-2026-42035",
+                      "titulo": "Anuncio del Área de Industria y Energía de la Delegación del Gobierno en Andalucía por el que se somete a información pública, la solicitud de Autorización administrativa previa y Autorización administrativa de construcción del módulo por baterías \"BESS Las Quinientas\", para su hibridación con la instalación fotovoltaica y eólica \"Las Quinientas\", en la provincia de Cádiz. Expdte. PFot-032-ALM.",
+                      "url_pdf": {
+                        "szBytes": "218729",
+                        "szKBytes": "214",
+                        "pagina_inicial": "68451",
+                        "pagina_final": "68453",
+                        "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-B-2026-42035.pdf"
+                      },
+                      "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42035",
+                      "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-B-2026-42035"
+                    }
+                  ]
+                },
+                {
+                  "codigo": "8030",
+                  "nombre": "COMUNIDAD AUTÓNOMA DE CANARIAS",
+                  "item": [
+                    {
+                      "identificador": "BOE-B-2026-42045",
+                      "titulo": "AGENCIA TRIBUTARIA CANARIA",
+                      "url_pdf": {
+                        "szBytes": "198751",
+                        "szKBytes": "194",
+                        "pagina_inicial": "68479",
+                        "pagina_final": "68479",
+                        "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-B-2026-42045.pdf"
+                      },
+                      "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42045",
+                      "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-B-2026-42045"
+                    },
+                    {
+                      "identificador": "BOE-B-2026-42046",
+                      "titulo": "Resolución de la Dirección General de Energía por la que se concede la autorización administrativa y se declara, en concreto, la utilidad pública del proyecto denominado \"Línea aérea subterránea media tensión y centro de transformación privado para servicios auxiliares de la subestación SE 66 kV Drago\", en el término municipal de Icod de los Vinos, Isla de Tenerife, promovido por Red Eléctrica de España, Sociedad Anónima Unipersonal, expediente SE24/004.",
+                      "url_pdf": {
+                        "szBytes": "294320",
+                        "szKBytes": "287",
+                        "pagina_inicial": "68480",
+                        "pagina_final": "68491",
+                        "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-B-2026-42046.pdf"
+                      },
+                      "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42046",
+                      "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-B-2026-42046"
+                    }
+                  ]
+                },
+                {
+                  "codigo": "8170",
+                  "nombre": "COMUNIDAD FORAL DE NAVARRA",
+                  "item": {
+                    "identificador": "BOE-B-2026-42049",
+                    "titulo": "ORGANISMO AUTÓNOMO DE HACIENDA FORAL DE NAVARRA",
+                    "url_pdf": {
+                      "szBytes": "199417",
+                      "szKBytes": "195",
+                      "pagina_inicial": "68543",
+                      "pagina_final": "68543",
+                      "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-B-2026-42049.pdf"
+                    },
+                    "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42049",
+                    "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-B-2026-42049"
+                  }
+                },
+                {
+                  "codigo": "310",
+                  "nombre": "UNIVERSIDADES",
+                  "item": [
+                    {
+                      "identificador": "BOE-B-2026-42051",
+                      "titulo": "Anuncio de la Facultad de Economía y Empresa de la Universidad de Oviedo sobre extravío de título universitario.",
+                      "url_pdf": {
+                        "szBytes": "200374",
+                        "szKBytes": "196",
+                        "pagina_inicial": "68545",
+                        "pagina_final": "68545",
+                        "texto": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-B-2026-42051.pdf"
+                      },
+                      "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42051",
+                      "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-B-2026-42051"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
