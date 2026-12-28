@@ -1,0 +1,45 @@
+[project]
+name = "radar-red-backend"
+version = "0.1.0"
+description = "API y pipeline de Radar de Red"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",          # API
+    "uvicorn[standard]>=0.32", # servidor ASGI
+    "sqlalchemy>=2.0",         # ORM
+    "psycopg[binary]>=3.2",    # driver de PostgreSQL
+    "alembic>=1.14",           # migraciones
+    "pydantic-settings>=2.6",  # configuración desde variables de entorno
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.28", # lo necesita el TestClient de FastAPI
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app", "tests"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: necesita una base de datos PostGIS real (RUN_INTEGRATION=1)"]
