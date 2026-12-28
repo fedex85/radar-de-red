@@ -1,8 +1,10 @@
 """Modelos de la base de datos."""
 
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 
+from geoalchemy2 import Geometry, WKBElement
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -12,6 +14,7 @@ from sqlalchemy import (
     Index,
     Integer,
     MetaData,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -36,6 +39,7 @@ class ScraperType(StrEnum):
     API = "api"
     HTML = "html"
     PDF = "pdf"
+    FILE = "file"  # fichero descargable (CSV/XLSX) enlazado desde una web
 
 
 class SourceStatus(StrEnum):
@@ -131,3 +135,84 @@ class Bulletin(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class CapacityKind(StrEnum):
+    GENERATION = "generation"
+    DEMAND = "demand"
+
+
+class Substation(Base):
+    """Subestación de un gestor de red. La ubicación se guarda en WGS84 (SRID 4326)."""
+
+    __tablename__ = "substations"
+    __table_args__ = (
+        UniqueConstraint("operator_code", "code", name="uq_substations_operator_code"),
+        Index("ix_substations_location", "location", postgresql_using="gist"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    operator_code: Mapped[str] = mapped_column(String(16))  # p. ej. R1-001 (i-DE)
+    code: Mapped[str] = mapped_column(String(64))  # IDENTIFICADOR_SUBESTACION (Circular 8/2021)
+    province: Mapped[str | None] = mapped_column(String(100))
+    municipality: Mapped[str | None] = mapped_column(String(100))
+    transport_node: Mapped[str | None] = mapped_column(String(100))  # nudo de afección en RdT
+    location: Mapped[WKBElement] = mapped_column(Geometry("POINT", srid=4326, spatial_index=False))
+    is_sample: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    nodes: Mapped[list["GridNode"]] = relationship(back_populates="substation")
+
+
+class GridNode(Base):
+    """Punto de conexión (barra) de una subestación a una tensión concreta."""
+
+    __tablename__ = "grid_nodes"
+    __table_args__ = (
+        UniqueConstraint("substation_id", "code", name="uq_grid_nodes_substation_code"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    substation_id: Mapped[int] = mapped_column(ForeignKey("substations.id", ondelete="CASCADE"))
+    code: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str | None] = mapped_column(String(255))
+    voltage_kv: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    is_sample: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    substation: Mapped[Substation] = relationship(back_populates="nodes")
+
+
+class CapacitySnapshot(Base):
+    """Capacidad publicada para un punto de conexión en una fecha. Histórico: nunca se pisa."""
+
+    __tablename__ = "capacity_snapshots"
+    __table_args__ = (
+        UniqueConstraint(
+            "node_id", "kind", "published_on", name="uq_capacity_snapshots_node_kind_date"
+        ),
+        CheckConstraint(f"kind IN ({_values(CapacityKind)})", name="kind"),
+        CheckConstraint("available_mw >= 0", name="available_mw_non_negative"),
+        Index("ix_capacity_snapshots_published_on", "published_on"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    node_id: Mapped[int] = mapped_column(ForeignKey("grid_nodes.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(16))
+    published_on: Mapped[date] = mapped_column(Date)
+    available_mw: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    occupied_mw: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    pending_mw: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    regulatory_reserved: Mapped[bool] = mapped_column(Boolean)
+    scc_limited: Mapped[bool | None] = mapped_column(Boolean)
+    zero_star: Mapped[bool] = mapped_column(Boolean)
+    positions_occupied: Mapped[int | None] = mapped_column(Integer)
+    positions_free: Mapped[int | None] = mapped_column(Integer)
+    comments: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("scraper_runs.id", ondelete="SET NULL"))
+    is_sample: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,6 +1,6 @@
 from alembic import command
 from alembic.script import ScriptDirectory
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from tests.conftest import alembic_config, requires_db
 
@@ -19,5 +19,12 @@ def test_models_match_migrations(db_engine: Engine) -> None:
 @requires_db
 def test_downgrade_and_upgrade_again(db_engine: Engine) -> None:
     config = alembic_config()
+    with db_engine.begin() as connection:  # datos reales que la bajada tiene que soportar
+        connection.execute(
+            text(
+                "INSERT INTO sources (code, name, base_url, scraper_type) VALUES "
+                "('t-file', 'Prueba', 'https://example.test', 'file') ON CONFLICT DO NOTHING"
+            )
+        )
     command.downgrade(config, "0001")
     command.upgrade(config, "head")

@@ -13,6 +13,7 @@ dependencies = [
     "httpx>=0.28",             # cliente HTTP de los scrapers
     "beautifulsoup4>=4.12",    # extracción de texto de páginas HTML
     "lxml>=5.3",               # parser rápido para BeautifulSoup
+    "geoalchemy2>=0.16",       # columnas geométricas de PostGIS en SQLAlchemy y Alembic
 ]
 
 [dependency-groups]

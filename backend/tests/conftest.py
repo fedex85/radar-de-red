@@ -37,6 +37,9 @@ def db_engine() -> Iterator[Engine]:
 def session_factory(db_engine: Engine) -> Iterator[sessionmaker[Session]]:
     with db_engine.begin() as connection:
         connection.execute(
-            text("TRUNCATE bulletins, scraper_runs, sources RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE capacity_snapshots, grid_nodes, substations, bulletins, scraper_runs, "
+                "sources RESTART IDENTITY CASCADE"
+            )
         )
     yield sessionmaker(bind=db_engine, expire_on_commit=False)

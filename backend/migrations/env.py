@@ -2,6 +2,7 @@
 
 from logging.config import fileConfig
 
+import geoalchemy2  # noqa: F401  (registra el tipo geometry para reflejar tablas)
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
