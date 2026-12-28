@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.ico binary
+# Las fixtures son copias exactas de ficheros reales (BOM, CRLF…): no se tocan.
+backend/tests/fixtures/** -text
