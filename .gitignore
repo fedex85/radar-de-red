@@ -1,0 +1,21 @@
+# Secretos
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+.eslintcache
+coverage/
+
+# Editores y SO
+.idea/
+.DS_Store
+Thumbs.db
