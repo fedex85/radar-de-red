@@ -8,7 +8,9 @@ from dataclasses import dataclass
 from datetime import date
 from typing import ClassVar
 
-from app.models import ScraperType
+from sqlalchemy.orm import Session
+
+from app.models import ScraperType, Source
 
 
 class ScraperError(Exception):
@@ -23,6 +25,14 @@ class StructureChangedError(ScraperError):
 class FetchResult:
     url: str
     payload: str | None  # None si la fuente no publicó nada para esa fecha
+    published_on: date | None = None  # fecha del dato, si la fuente la da aparte
+
+
+@dataclass(frozen=True)
+class SaveStats:
+    new: int
+    updated: int
+    unchanged: int
 
 
 @dataclass(frozen=True)
@@ -44,7 +54,9 @@ class BulletinRecord:
         return content_hash(self.title, self.text)
 
 
-class Scraper[ItemT](ABC):
+class Scraper[ItemT, RecordT](ABC):
+    """fetch → parse → normalize → save. El runner orquesta y registra la ejecución."""
+
     code: ClassVar[str]
     name: ClassVar[str]
     base_url: ClassVar[str]
@@ -57,7 +69,12 @@ class Scraper[ItemT](ABC):
     def parse(self, fetched: FetchResult) -> list[ItemT]: ...
 
     @abstractmethod
-    def normalize(self, items: list[ItemT]) -> list[BulletinRecord]: ...
+    def normalize(self, fetched: FetchResult, items: list[ItemT]) -> list[RecordT]: ...
+
+    @abstractmethod
+    def save(
+        self, session: Session, source: Source, records: list[RecordT], run_id: int
+    ) -> SaveStats: ...
 
 
 _WHITESPACE = re.compile(r"\s+")

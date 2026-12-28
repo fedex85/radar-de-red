@@ -1,6 +1,5 @@
 """Acceso a datos de los scrapers: fuentes y publicaciones."""
 
-from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select, update
@@ -8,17 +7,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import Bulletin, Source
-from app.scrapers.base import BulletinRecord, Scraper
+from app.scrapers.base import BulletinRecord, SaveStats, Scraper
 
 
-@dataclass(frozen=True)
-class SaveStats:
-    new: int
-    updated: int
-    unchanged: int
-
-
-def ensure_source(session: Session, scraper: Scraper[Any]) -> Source:
+def ensure_source(session: Session, scraper: Scraper[Any, Any]) -> Source:
     source = session.scalar(select(Source).where(Source.code == scraper.code))
     if source is None:
         source = Source(

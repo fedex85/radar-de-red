@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import RunStatus, ScraperRun
 from app.scrapers.base import FetchResult, Scraper, sha256
-from app.scrapers.repository import ensure_source, save_bulletins
+from app.scrapers.repository import ensure_source
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ class RunSummary:
 
 
 def run_scraper(
-    scraper: Scraper[Any], session_factory: sessionmaker[Session], target_date: date
+    scraper: Scraper[Any, Any], session_factory: sessionmaker[Session], target_date: date
 ) -> RunSummary:
     """Nunca lanza excepciones por un fallo de la fuente: lo registra como `failed`."""
     started = time.monotonic()
@@ -47,9 +47,9 @@ def run_scraper(
         try:
             fetched = scraper.fetch(target_date)
             items = scraper.parse(fetched)
-            records = scraper.normalize(items)
+            records = scraper.normalize(fetched, items)
             source = ensure_source(session, scraper)
-            stats = save_bulletins(session, source, records, run_id)
+            stats = scraper.save(session, source, records, run_id)
             status = RunStatus.SUCCESS if fetched.payload is not None else RunStatus.EMPTY
             summary = RunSummary(
                 run_id=run_id,

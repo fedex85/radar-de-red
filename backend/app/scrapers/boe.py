@@ -13,11 +13,13 @@ from typing import Any
 
 import httpx
 from bs4 import BeautifulSoup
+from sqlalchemy.orm import Session
 
-from app.models import ScraperType
+from app.models import ScraperType, Source
 from app.scrapers.base import (
     BulletinRecord,
     FetchResult,
+    SaveStats,
     Scraper,
     ScraperError,
     StructureChangedError,
@@ -25,6 +27,7 @@ from app.scrapers.base import (
 )
 from app.scrapers.filters import energy_matches
 from app.scrapers.http import PoliteClient, RobotsDisallowedError
+from app.scrapers.repository import save_bulletins
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +68,7 @@ def extract_text(html: str) -> str:
     return text
 
 
-class BoeScraper(Scraper[BoeItem]):
+class BoeScraper(Scraper[BoeItem, BulletinRecord]):
     code = "boe"
     name = "Boletín Oficial del Estado"
     base_url = "https://www.boe.es"
@@ -131,7 +134,7 @@ class BoeScraper(Scraper[BoeItem]):
                         )
         return items
 
-    def normalize(self, items: list[BoeItem]) -> list[BulletinRecord]:
+    def normalize(self, fetched: FetchResult, items: list[BoeItem]) -> list[BulletinRecord]:
         records: list[BulletinRecord] = []
         for item in items:
             matches = energy_matches(item.title)
@@ -152,6 +155,11 @@ class BoeScraper(Scraper[BoeItem]):
                 )
             )
         return records
+
+    def save(
+        self, session: Session, source: Source, records: list[BulletinRecord], run_id: int
+    ) -> SaveStats:
+        return save_bulletins(session, source, records, run_id)
 
     def _fetch_text(self, external_id: str) -> str | None:
         """Texto completo; si falla, se guarda la publicación sin texto y se reintenta otro día."""

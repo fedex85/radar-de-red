@@ -8,7 +8,7 @@ def test_keeps_only_energy_publications_with_their_text() -> None:
     scraper = fake.scraper()
 
     fetched = scraper.fetch(date(2026, 12, 22))
-    records = scraper.normalize(scraper.parse(fetched))
+    records = scraper.normalize(fetched, scraper.parse(fetched))
 
     assert {record.external_id for record in records} == ENERGY_IDS
     assert all(record.text and record.text.startswith("Con fecha") for record in records)
@@ -21,7 +21,8 @@ def test_document_failure_keeps_the_publication_without_text() -> None:
     fake = FakeBoe(failing_docs=frozenset({"BOE-B-2026-42035"}))
     scraper = fake.scraper()
 
-    records = scraper.normalize(scraper.parse(scraper.fetch(date(2026, 12, 22))))
+    fetched = scraper.fetch(date(2026, 12, 22))
+    records = scraper.normalize(fetched, scraper.parse(fetched))
     by_id = {record.external_id: record for record in records}
 
     assert by_id["BOE-B-2026-42035"].text is None
