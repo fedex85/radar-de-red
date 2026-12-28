@@ -3,7 +3,7 @@
 Mapa de la capacidad disponible en la red eléctrica española y radar de proyectos detectados en
 boletines oficiales (BOE, BOPA, BOJA…), clasificados con IA.
 
-> Estado: **paso 1 de 6** (esqueleto). Ver [PLAN.md](PLAN.md) para el plan completo y las
+> Estado: **paso 2 de 6** (scraper del BOE). Ver [PLAN.md](PLAN.md) para el plan completo y las
 > decisiones de diseño.
 
 ## Stack
@@ -31,6 +31,27 @@ cd frontend
 npm install
 npm run dev                   # http://localhost:5173
 ```
+
+## Scraper del BOE
+
+Descarga el sumario del día con la API de datos abiertos del BOE, se queda con lo relacionado
+con energía (filtro por palabras clave en el título) y guarda cada publicación con su texto
+completo, sin duplicados. Cada ejecución queda registrada en `scraper_runs`.
+
+```sh
+cd backend
+uv run alembic upgrade head
+uv run python -m app.scrapers boe                              # hoy
+uv run python -m app.scrapers boe --date 2026-12-22            # un día
+uv run python -m app.scrapers boe --from 2026-12-01 --to 2026-12-22
+```
+
+Notas:
+- El texto completo se lee de `txt.php` (HTML). La versión `xml.php` está prohibida en el
+  robots.txt del BOE.
+- Domingos y días sin BOE quedan como `empty`, no como fallo.
+- Si cambia la estructura del sumario, la ejecución queda como `failed` con la respuesta
+  guardada en `raw_payload` para diagnosticarlo.
 
 ## Tests y calidad
 

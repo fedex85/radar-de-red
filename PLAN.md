@@ -22,11 +22,14 @@ tests vale más que algo grande a medias.
 
 ### MVP (pasos 1–6): lo que se enseña en una entrevista
 
-1. **Esqueleto** — `backend/`, `frontend/`, `docker-compose` con PostGIS, `/health`, migración inicial, CI.
+1. ✅ **Esqueleto** — `backend/`, `frontend/`, `docker-compose` con PostGIS, `/health`, migración inicial, CI.
    *Hecho cuando:* `docker compose up` arranca, `/health` devuelve `ok` con versión de PostGIS y la CI pasa.
-2. **Scraper del BOE** — API de datos abiertos (sumario diario en XML/JSON), nunca HTML.
-   Prefiltro barato antes de la IA: sección de anuncios, departamentos (Transición Ecológica,
-   industria) y palabras clave (fotovoltaica, eólica, MW, subestación, almacenamiento).
+2. ✅ **Scraper del BOE** — API de datos abiertos para el sumario diario (JSON). El texto completo
+   sale de `txt.php`, porque `xml.php` está prohibido en el robots.txt del BOE.
+   Prefiltro barato antes de la IA por palabras clave en el título (fotovoltaica, eólica, MW,
+   subestación, almacenamiento…). No por departamento: muchos proyectos los publica el "Área de
+   Industria y Energía" de cada Delegación del Gobierno, y la mayoría de anuncios de Transición
+   Ecológica son concesiones de agua.
    Interfaz común `fetch → parse → normalize → save`; idempotente con `UNIQUE` sobre el
    identificador BOE (`BOE-A-…`/`BOE-B-…`); hash del texto normalizado, no del HTML;
    fixtures reales. Tablas: `sources`, `scraper_runs`, `bulletins`.
