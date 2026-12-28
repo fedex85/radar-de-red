@@ -7,7 +7,9 @@ python -m app.scrapers boe --from 2026-12-01 --to 2026-12-22
 
 import argparse
 import sys
+from collections.abc import Callable
 from datetime import date, timedelta
+from typing import Any
 
 from sqlalchemy.orm import sessionmaker
 
@@ -15,9 +17,16 @@ from app.config import get_settings
 from app.db import get_engine
 from app.logging_config import configure_logging
 from app.models import RunStatus
+from app.scrapers.base import Scraper
 from app.scrapers.boe import BoeScraper
+from app.scrapers.capacity.ide import IdeCapacityScraper
 from app.scrapers.http import PoliteClient
 from app.scrapers.runner import run_scraper
+
+SCRAPERS: dict[str, Callable[[PoliteClient, argparse.Namespace], Scraper[Any, Any]]] = {
+    "boe": lambda client, args: BoeScraper(client, energy_only=not args.all),
+    "ide": lambda client, args: IdeCapacityScraper(client),
+}
 
 
 def _dates(args: argparse.Namespace) -> list[date]:
@@ -29,11 +38,13 @@ def _dates(args: argparse.Namespace) -> list[date]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.scrapers")
-    parser.add_argument("source", choices=["boe"])
+    parser.add_argument("source", choices=sorted(SCRAPERS))
     parser.add_argument("--date", type=date.fromisoformat)
     parser.add_argument("--from", dest="date_from", type=date.fromisoformat)
     parser.add_argument("--to", dest="date_to", type=date.fromisoformat)
-    parser.add_argument("--all", action="store_true", help="guardar también lo que no es energía")
+    parser.add_argument(
+        "--all", action="store_true", help="BOE: guardar también lo que no es energía"
+    )
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -47,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         max_retries=settings.scraper_max_retries,
         min_interval_s=settings.scraper_min_interval_s,
     ) as client:
-        scraper = BoeScraper(client, energy_only=not args.all)
+        scraper = SCRAPERS[args.source](client, args)
         for day in _dates(args):
             summary = run_scraper(scraper, session_factory, day)
             print(

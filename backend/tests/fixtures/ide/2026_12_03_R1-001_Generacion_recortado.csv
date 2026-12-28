@@ -1,0 +1,13 @@
+﻿Gestor de red;Provincia;Municipio;Coordenada UTM X;Coordenada UTM Y;Subestación;Nivel de Tensión (kV);Capacidad disponible (MW);Capacidad comprometida por cuestiones regulatorias;Capacidad ocupada (MW);Capacidad admitida y no resuelta (MW);Posiciones ocupadas;Posiciones libres;Nudo Afección RdT;Nudo limitado por Scc;Nudo 0*;Comentarios;Denominación del Punto de Conexión;Identificador del Punto de Conexión
+R1-001;Asturias;Langreo;281121,129079669;4798501,23630299;3844;132;10,2;0;0;0;0;0;CT LADA 400;0;0;;LADA        132.00;0012001072
+R1-001;Asturias;Langreo;281121,129079669;4798501,23630299;3844;30;10,2;0;6,3;9,8;;;CT LADA 400;0;0;;LADA T1 30;0012050017
+R1-001;Araba/Álava;Vitoria-Gasteiz;523922,106338171;4744874,00934341;3017;13,2;14,21;0;0,3;0;;;ALI 220;0;0;;ALI T3      ;0101065005
+R1-001;Araba/Álava;Vitoria-Gasteiz;523922,106338171;4744874,00934341;3017;30;14,21;1;0;0;;;ALI 220;0;0;Nudo de transporte en concurso de generación;ALI T3      30.000;0025230001
+R1-001;Araba/Álava;Vitoria-Gasteiz;523922,106338171;4744874,00934341;3017;13,2;14;0;0;0;;;ALI 220;0;0;;ALI T4      ;0101065007
+R1-001;Araba/Álava;Vitoria-Gasteiz;523922,106338171;4744874,00934341;3017;30;14,21;0;0;0;;;ALI 220;0;0;;ALI T4      30.000;0025230002
+R1-001;Alicante/Alacant;Finestrat;746710,11760057;4268819,48675266;3543;132;160,97;0;0;0;0;0;JIJONA 220;0;0;;BENIDORM    132.00;0081004267
+R1-001;Araba/Álava;Barrundia;544887,782646663;4749030,22002321;3204;30;0;0;100,07;9,98;;;ELGEA 220;0;1;;ST ELGEA    30.000;0025210000
+R1-001;Araba/Álava;Lantarón;496067,838318039;4733753,66690816;3033;132;0;1;96,4;175,91;0;0;CH PUENTELARRA 220;1;0;Nudo de transporte en concurso de generación;PUENTELARRA    132.00;0031002354
+R1-001;Araba/Álava;Laudio/Llodio;503887,615832783;4776766,38791864;3057;13,2;0;0;1,24;0;;;BASAURI 220;0;0;;LLODIO T3   ;0101125902
+R1-001;Madrid;Madrid;439924,768028491;4478089,98135964;3583;132;328,92;0;0;0;0;0;EL PILAR PM 220;0;0;;OLITE       132.00;0021004150
+R1-001;Madrid;Getafe;440377,306280231;4461702,4183405;4030;45;1,97;0;0;0;;;RETAMAR 220;0;0;;SMR DIESEL A;0528046691
