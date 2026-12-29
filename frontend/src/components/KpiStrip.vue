@@ -2,25 +2,21 @@
 import { computed } from 'vue'
 
 import type { Stats } from '@/api/types'
-import { formatInteger, formatNumber, formatPercent } from '@/format'
+import { formatInteger, formatPercent } from '@/format'
 
 const props = defineProps<{ stats: Stats }>()
 
+// Sin "MW disponibles en total": sumar puntos no tiene sentido físico, comparten limitaciones.
 const readings = computed(() => [
   {
-    value: formatInteger(props.stats.substations),
+    value: formatInteger(props.stats.substations_with_capacity),
     unit: '',
-    label: 'subestaciones con dato de capacidad',
+    label: `de ${formatInteger(props.stats.substations)} subestaciones admiten nueva generación`,
   },
   {
     value: formatPercent(props.stats.nodes_exhausted, props.stats.nodes),
     unit: '',
     label: `de los ${formatInteger(props.stats.nodes)} puntos de conexión sin capacidad`,
-  },
-  {
-    value: formatNumber(props.stats.available_mw_total),
-    unit: 'MW',
-    label: 'disponibles para generación en total',
   },
   {
     value: formatInteger(props.stats.bulletins_last_30_days),

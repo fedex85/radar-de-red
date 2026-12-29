@@ -874,6 +874,11 @@
             "type": "integer",
             "title": "Substations"
           },
+          "substations_with_capacity": {
+            "type": "integer",
+            "title": "Substations With Capacity",
+            "description": "Con algún punto con capacidad > 0"
+          },
           "nodes": {
             "type": "integer",
             "title": "Nodes"
@@ -884,7 +889,8 @@
           },
           "available_mw_total": {
             "type": "number",
-            "title": "Available Mw Total"
+            "title": "Available Mw Total",
+            "description": "Suma orientativa: no es acumulable, los puntos comparten limitaciones de red"
           },
           "capacity_published_on": {
             "anyOf": [
@@ -926,6 +932,7 @@
         "type": "object",
         "required": [
           "substations",
+          "substations_with_capacity",
           "nodes",
           "nodes_exhausted",
           "available_mw_total",

@@ -330,11 +330,19 @@ export interface components {
         Stats: {
             /** Substations */
             substations: number;
+            /**
+             * Substations With Capacity
+             * @description Con algún punto con capacidad > 0
+             */
+            substations_with_capacity: number;
             /** Nodes */
             nodes: number;
             /** Nodes Exhausted */
             nodes_exhausted: number;
-            /** Available Mw Total */
+            /**
+             * Available Mw Total
+             * @description Suma orientativa: no es acumulable, los puntos comparten limitaciones de red
+             */
             available_mw_total: number;
             /** Capacity Published On */
             capacity_published_on: string | null;

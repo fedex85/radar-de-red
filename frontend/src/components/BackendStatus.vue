@@ -19,87 +19,97 @@ async function load(): Promise<void> {
   }
 }
 
+// PostGIS devuelve "3.4 USE_GEOS=1 USE_PROJ=1 …": basta con el número de versión.
+const shortVersion = (version: string): string => version.split(' ')[0] ?? version
+
 onMounted(load)
 </script>
 
 <template>
-  <section class="status" aria-live="polite" aria-labelledby="status-title">
-    <h2 id="status-title">Estado del sistema</h2>
+  <section class="health" aria-live="polite" aria-labelledby="health-title">
+    <h2 id="health-title">Estado del sistema</h2>
 
-    <p v-if="state.kind === 'loading'" class="badge badge--muted" data-test="loading">
-      Comprobando…
-    </p>
+    <p v-if="state.kind === 'loading'" class="badge badge--muted" data-test="loading">Comprobando…</p>
 
     <template v-else-if="state.kind === 'ready'">
       <p v-if="state.health.status === 'ok'" class="badge badge--ok" data-test="ok">
-        ✓ API y base de datos operativas
+        API y base de datos operativas
       </p>
-      <p v-else class="badge badge--warn" data-test="degraded">
-        ! La API responde, pero la base de datos no
-      </p>
+      <p v-else class="badge badge--warn" data-test="degraded">La API responde, pero la base de datos no</p>
       <dl>
-        <dt>Versión de la API</dt>
-        <dd>{{ state.health.version }}</dd>
-        <dt>PostGIS</dt>
-        <dd>{{ state.health.database.postgis_version ?? 'sin conexión' }}</dd>
+        <div>
+          <dt>Versión de la API</dt>
+          <dd>{{ state.health.version }}</dd>
+        </div>
+        <div>
+          <dt>PostGIS</dt>
+          <dd>{{ state.health.database.postgis_version ? shortVersion(state.health.database.postgis_version) : 'sin conexión' }}</dd>
+        </div>
       </dl>
     </template>
 
-    <template v-else>
-      <p class="badge badge--error" data-test="error">
-        ✕ No se puede contactar con la API ({{ state.message }})
-      </p>
-    </template>
+    <p v-else class="badge badge--error" data-test="error">No se puede contactar con la API ({{ state.message }})</p>
 
-    <button v-if="state.kind !== 'loading'" type="button" @click="load">Reintentar</button>
+    <button v-if="state.kind !== 'loading'" type="button" @click="load">Comprobar de nuevo</button>
   </section>
 </template>
 
 <style scoped>
-.status {
-  border: 1px solid #d0d7de;
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
-  max-width: 32rem;
-}
 h2 {
-  font-size: 1rem;
-  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 0.75rem;
 }
+
 .badge {
-  display: inline-block;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+  margin: 0 0 0.75rem;
   font-weight: 600;
-  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
 }
-.badge--ok {
-  background: #dafbe1;
-  color: #116329;
+
+.badge::before {
+  content: '';
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--unknown);
 }
-.badge--warn {
-  background: #fff8c5;
-  color: #7d4e00;
+
+.badge--ok::before {
+  background: var(--high);
 }
+
+.badge--warn::before {
+  background: var(--medium);
+}
+
 .badge--error {
-  background: #ffebe9;
-  color: #a40e26;
+  color: var(--exhausted);
 }
-.badge--muted {
-  background: #eaeef2;
-  color: #57606a;
+
+.badge--error::before {
+  border-radius: 0;
+  background: var(--exhausted);
 }
+
 dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
   margin: 0 0 0.75rem;
+  font-size: 0.9rem;
 }
+
 dt {
-  color: #57606a;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
 }
+
 dd {
   margin: 0;
-  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 </style>

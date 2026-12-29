@@ -74,7 +74,7 @@ const freshness = computed(() => {
       />
     </main>
 
-    <footer class="status">
+    <footer class="system">
       <ScraperStatus :state="scrapers.state.value" @retry="scrapers.reload" />
       <BackendStatus />
     </footer>
@@ -134,7 +134,7 @@ h1 {
   border-radius: 4px;
 }
 
-.status {
+.system {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
   gap: 1.5rem;
@@ -143,7 +143,7 @@ h1 {
 
 @media (max-width: 960px) {
   .workspace,
-  .status {
+  .system {
     grid-template-columns: 1fr;
   }
 

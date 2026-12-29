@@ -2,6 +2,7 @@ import type { BulletinPage, ScraperStatus, Stats, SubstationCollection } from '@
 
 export const stats: Stats = {
   substations: 1312,
+  substations_with_capacity: 223,
   nodes: 2989,
   nodes_exhausted: 2333,
   available_mw_total: 18234.56,

@@ -9,9 +9,10 @@ describe('KpiStrip', () => {
   it('muestra las lecturas con formato español', () => {
     const text = mount(KpiStrip, { props: { stats } }).text()
 
-    expect(text).toContain('1312')
+    expect(text).toContain('223')
+    expect(text).toContain('de 1312 subestaciones admiten nueva generación')
     expect(text).toContain('78 %') // 2333 de 2989 puntos agotados
-    expect(text).toContain('18.234,6')
+    expect(text).not.toContain('MW') // la suma de MW no es una lectura válida
     expect(text).toContain('clasificaciones por revisar')
   })
 

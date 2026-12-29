@@ -12,7 +12,13 @@ vi.mock('maplibre-gl', () => {
     remove = vi.fn<() => void>()
     getSource = vi.fn<() => undefined>()
   }
-  return { Map: FakeMap, NavigationControl: class {}, Popup: class {}, setWorkerUrl: vi.fn<() => void>() }
+  return {
+    Map: FakeMap,
+    Marker: class {},
+    NavigationControl: class {},
+    Popup: class {},
+    setWorkerUrl: vi.fn<() => void>(),
+  }
 })
 
 const { default: CapacityMap } = await import('../CapacityMap.vue')
