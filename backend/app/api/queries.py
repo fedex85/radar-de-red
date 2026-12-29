@@ -80,7 +80,8 @@ def _float(value: Decimal | None) -> float | None:
 def _feature(row: Any) -> schemas.SubstationFeature:
     return schemas.SubstationFeature(
         id=row.id,
-        geometry=schemas.PointGeometry(coordinates=(round(row.lon, 6), round(row.lat, 6))),
+        # 5 decimales ≈ 1 m: suficiente para un mapa y reduce el tamaño de la respuesta.
+        geometry=schemas.PointGeometry(coordinates=(round(row.lon, 5), round(row.lat, 5))),
         properties=schemas.SubstationProperties(
             id=row.id,
             code=row.code,
@@ -239,6 +240,19 @@ def stats(session: Session, *, today: date, review_threshold: float) -> schemas.
             func.max(latest.c.published_on),
         )
     ).one()
+    per_substation = (
+        select(func.max(latest.c.available_mw).label("best"))
+        .select_from(latest)
+        .join(GridNode, GridNode.id == latest.c.node_id)
+        .group_by(GridNode.substation_id)
+        .subquery()
+    )
+    with_capacity = (
+        session.scalar(
+            select(func.count()).select_from(per_substation).where(per_substation.c.best > 0)
+        )
+        or 0
+    )
     classes = _latest_classifications()
     classification = session.execute(
         select(
@@ -259,6 +273,7 @@ def stats(session: Session, *, today: date, review_threshold: float) -> schemas.
     )
     return schemas.Stats(
         substations=session.scalar(select(func.count()).select_from(Substation)) or 0,
+        substations_with_capacity=with_capacity,
         nodes=capacity[0],
         nodes_exhausted=capacity[1],
         available_mw_total=float(capacity[2]),

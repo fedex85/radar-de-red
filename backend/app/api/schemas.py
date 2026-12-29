@@ -103,9 +103,12 @@ class BulletinPage(BaseModel):
 
 class Stats(BaseModel):
     substations: int
+    substations_with_capacity: int = Field(description="Con algún punto con capacidad > 0")
     nodes: int
     nodes_exhausted: int
-    available_mw_total: float
+    available_mw_total: float = Field(
+        description="Suma orientativa: no es acumulable, los puntos comparten limitaciones de red"
+    )
     capacity_published_on: date | None
     bulletins: int
     bulletins_last_30_days: int

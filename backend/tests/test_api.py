@@ -130,6 +130,7 @@ def test_stats(client: TestClient) -> None:
     stats = client.get("/api/v1/stats").json()
 
     assert stats["substations"] == 8
+    assert stats["substations_with_capacity"] == 5  # Lada, Ali, Benidorm, Olite y Getafe
     assert stats["nodes"] == 12
     assert stats["nodes_exhausted"] == 3  # Elgea, Puentelarra y Llodio
     assert stats["capacity_published_on"] == "2026-12-03"
@@ -153,3 +154,10 @@ def test_empty_database_returns_empty_responses(client: TestClient) -> None:
     assert client.get("/api/v1/bulletins").json()["total"] == 0
     assert client.get("/api/v1/stats").json()["capacity_published_on"] is None
     assert client.get("/api/v1/scrapers").json() == []
+
+
+@pytest.mark.usefixtures("loaded")
+def test_large_responses_are_gzipped(client: TestClient) -> None:
+    response = client.get("/api/v1/substations", headers={"Accept-Encoding": "gzip"})
+
+    assert response.headers["content-encoding"] == "gzip"
