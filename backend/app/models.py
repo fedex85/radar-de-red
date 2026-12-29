@@ -20,7 +20,10 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.classification.taxonomy import Category, Technology
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -215,4 +218,57 @@ class CapacitySnapshot(Base):
     source_url: Mapped[str] = mapped_column(Text)
     run_id: Mapped[int | None] = mapped_column(ForeignKey("scraper_runs.id", ondelete="SET NULL"))
     is_sample: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ClassificationStatus(StrEnum):
+    OK = "ok"
+    FAILED = "failed"  # el LLM falló o devolvió algo inválido: queda "sin clasificar"
+
+
+class Classification(Base):
+    """Clasificación de una publicación por un LLM. Se guarda todo lo necesario para auditarla."""
+
+    __tablename__ = "classifications"
+    __table_args__ = (
+        CheckConstraint(f"status IN ({_values(ClassificationStatus)})", name="status"),
+        CheckConstraint(f"category IN ({_values(Category)})", name="category"),
+        CheckConstraint(f"technology IN ({_values(Technology)})", name="technology"),
+        CheckConstraint(
+            "model_confidence IS NULL OR model_confidence BETWEEN 0 AND 1",
+            name="model_confidence_range",
+        ),
+        CheckConstraint(
+            "calibrated_confidence IS NULL OR calibrated_confidence BETWEEN 0 AND 1",
+            name="calibrated_confidence_range",
+        ),
+        CheckConstraint(
+            "status <> 'ok' OR (category IS NOT NULL AND technology IS NOT NULL "
+            "AND model_confidence IS NOT NULL)",
+            name="ok_is_complete",
+        ),
+        Index("ix_classifications_bulletin_created", "bulletin_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bulletin_id: Mapped[int] = mapped_column(ForeignKey("bulletins.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(16))
+    category: Mapped[str | None] = mapped_column(String(64))
+    technology: Mapped[str | None] = mapped_column(String(32))
+    # La que dice el modelo de sí mismo (sin calibrar). La calibrada se rellenará cuando haya
+    # revisiones humanas suficientes; mientras tanto la UI debe indicar "sin calibrar".
+    model_confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    calibrated_confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    summary: Mapped[str | None] = mapped_column(Text)
+    entities: Mapped[dict[str, object] | None] = mapped_column(JSONB)
+    needs_review: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    human_reviewed: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    provider: Mapped[str] = mapped_column(String(32))
+    model: Mapped[str] = mapped_column(String(128))
+    prompt_version: Mapped[str] = mapped_column(String(32))
+    input_chars: Mapped[int] = mapped_column(Integer)
+    input_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer)
+    latency_ms: Mapped[int] = mapped_column(Integer)
+    error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

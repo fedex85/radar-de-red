@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -28,6 +29,18 @@ class Settings(BaseSettings):
     scraper_timeout_s: float = 20.0
     scraper_max_retries: int = 3
     scraper_min_interval_s: float = 1.0  # pausa mínima entre peticiones al mismo host
+
+    # Clasificación con IA
+    llm_provider: Literal["groq", "anthropic"] = "groq"
+    groq_api_key: SecretStr | None = None
+    groq_model: str | None = None  # sin valor por defecto: Groq retira modelos a menudo
+    anthropic_api_key: SecretStr | None = None
+    anthropic_model: str = "claude-haiku-5-5"
+    llm_timeout_s: float = 60.0
+    llm_max_attempts: int = 3
+    llm_min_interval_s: float = 2.0  # respeta los límites por minuto de los planes gratuitos
+    classification_max_input_chars: int = 6000
+    review_threshold: float = 0.9
 
 
 @lru_cache
