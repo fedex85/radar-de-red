@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import type { BulletinPage } from '@/api/types'
+import type { Bulletin, BulletinPage } from '@/api/types'
 import type { RemoteState } from '@/composables/useApi'
-import { formatDate } from '@/format'
+import { formatDate, formatNumber } from '@/format'
 import { CATEGORY_LABELS, SOURCE_LABELS, TECHNOLOGY_LABELS } from '@/labels'
+import { megawatts } from '@/map/projects'
 
 import ConfidenceMeter from './ConfidenceMeter.vue'
 
 defineProps<{ state: RemoteState<BulletinPage>; threshold: number }>()
-defineEmits<{ retry: [] }>()
+defineEmits<{ retry: []; locate: [id: number] }>()
+
+function promoter(item: Bulletin): string | null {
+  const value = item.classification?.entities?.promotor
+  return typeof value === 'string' && value ? value : null
+}
 </script>
 
 <template>
@@ -43,9 +49,15 @@ defineEmits<{ retry: [] }>()
           <span>{{ SOURCE_LABELS[item.source] ?? item.source }}, {{ formatDate(item.published_on) }}</span>
           <span v-if="item.is_sample" class="sample-tag">Datos de ejemplo</span>
         </p>
-        <h3>
-          <a :href="item.url" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
-        </h3>
+        <div class="headline">
+          <h3>
+            <a :href="item.url" :title="item.title" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+          </h3>
+          <p v-if="megawatts(item) !== null" class="power" data-test="power">
+            {{ formatNumber(megawatts(item)!) }}<span> MW</span>
+          </p>
+        </div>
+        <p v-if="promoter(item)" class="promoter">{{ promoter(item) }}</p>
 
         <template v-if="item.classification?.status === 'ok'">
           <p class="tags">
@@ -53,17 +65,25 @@ defineEmits<{ retry: [] }>()
             <span class="tag tag--quiet">
               {{ TECHNOLOGY_LABELS[item.classification.technology ?? ''] ?? item.classification.technology }}
             </span>
+          </p>
+          <div class="facts">
             <ConfidenceMeter
               v-if="item.classification.model_confidence !== null"
               :value="item.classification.calibrated_confidence ?? item.classification.model_confidence"
               :calibrated="item.classification.calibrated_confidence !== null"
               :threshold="threshold"
             />
-          </p>
+            <button v-if="item.location" type="button" class="locate" data-test="locate" @click="$emit('locate', item.id)">
+              Ver en el mapa
+            </button>
+          </div>
           <p v-if="item.classification.needs_review" class="review" data-test="review">
             Por debajo del umbral de confianza: pendiente de revisión
           </p>
-          <p v-if="item.classification.summary" class="summary">{{ item.classification.summary }}</p>
+          <details v-if="item.classification.summary" class="summary">
+            <summary>Resumen de la IA</summary>
+            <p>{{ item.classification.summary }}</p>
+          </details>
         </template>
         <p v-else class="unclassified" data-test="unclassified">
           {{ item.classification ? 'La clasificación falló; se reintentará.' : 'Sin clasificar todavía.' }}
@@ -75,6 +95,10 @@ defineEmits<{ retry: [] }>()
 
 <style scoped>
 .feed {
+  padding: 1.1rem 1.3rem 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -83,14 +107,15 @@ defineEmits<{ retry: [] }>()
 header {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0 1rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--rule);
 }
 
 h2 {
-  font-size: 1.35rem;
+  font-size: 1.75rem;
 }
 
 .count {
@@ -104,16 +129,58 @@ h2 {
   margin: 0;
   padding: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
 }
 
 .item {
-  padding: 0.85rem 0 0.9rem 0.75rem;
-  border-bottom: 1px solid var(--rule);
-  border-left: 3px solid transparent;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.95rem 0.6rem 1rem 0;
 }
 
-.item--review {
-  border-left-color: var(--medium);
+.item + .item {
+  border-top: 1px solid var(--rule);
+}
+
+.headline {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.power {
+  flex: none;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.power span {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.promoter {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.locate {
+  font-size: 0.85rem;
+  padding: 0.15rem 0.6rem;
 }
 
 .meta {
@@ -127,10 +194,9 @@ h2 {
 
 h3 {
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 1.02rem;
   font-weight: 600;
   line-height: 1.35;
-  margin: 0.2rem 0 0.45rem;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -159,7 +225,7 @@ h3 a:hover {
   padding: 0.05rem 0.45rem;
   border-radius: 3px;
   background: var(--ink);
-  color: var(--surface);
+  color: #0d2a49;
 }
 
 .tag--quiet {
@@ -170,16 +236,22 @@ h3 a:hover {
 }
 
 .review {
-  margin: 0.4rem 0 0;
-  font-size: 0.8rem;
-  color: #8a5a10;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--medium);
 }
 
 .summary {
-  margin: 0.45rem 0 0;
   font-size: 0.88rem;
   color: var(--ink-soft);
-  max-width: 65ch;
+}
+
+.summary summary {
+  cursor: pointer;
+}
+
+.summary p {
+  margin: 0.35rem 0 0;
 }
 
 .unclassified {

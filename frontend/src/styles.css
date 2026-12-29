@@ -1,20 +1,26 @@
 :root {
-  --paper: #edf1f3;
-  --surface: #f8fafb;
-  --ink: #15233b;
-  --ink-soft: #4a5a6e;
-  --rule: #c3ced7;
-  --high: #0e7c66;
-  --medium: #d9952b;
-  --exhausted: #b42318;
-  --unknown: #8995a1;
-  --focus: #1f5fbf;
+  color-scheme: dark;
+  --paper: #12355b;
+  --surface: #0e2c4c;
+  --ink: #f4f8fc;
+  --ink-soft: #b9cfe4;
+  --rule: rgb(255 255 255 / 0.22);
+  --track: rgb(255 255 255 / 0.16);
+  --high: #4be3b0;
+  --medium: #ffc857;
+  --exhausted: #ff7a6b;
+  --exhausted-text: #ff9a8e;
+  --unknown: #9db4cc;
+  --focus: #ffffff;
 
   --font-body: 'Barlow', system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
 
   color: var(--ink);
-  background: var(--paper);
+  /* Cuadrícula de plano técnico */
+  background: linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px), var(--paper);
+  background-size: 24px 24px;
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.5;
@@ -55,7 +61,7 @@ button {
 }
 
 button:hover {
-  border-color: var(--ink-soft);
+  border-color: var(--ink);
 }
 
 :focus-visible {
@@ -78,7 +84,7 @@ button:hover {
 }
 
 .state--error {
-  color: var(--exhausted);
+  color: var(--exhausted-text);
 }
 
 .state button {
@@ -94,8 +100,16 @@ button:hover {
   color: var(--ink-soft);
 }
 
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }

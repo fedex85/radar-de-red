@@ -71,7 +71,7 @@ const classification = {
   calibrated_confidence: null,
   needs_review: false,
   summary: 'Información pública de la AAP y AAC del módulo de baterías BAT Núñez de Balboa.',
-  entities: { provincia: 'Badajoz' },
+  entities: { provincia: 'Badajoz', promotor: 'Proyecto Núñez de Balboa, S.L.', potencia_mw: 358.875 },
   provider: 'groq',
   model: 'modelo-x',
   prompt_version: '2026-12-29.1',
@@ -94,6 +94,7 @@ export const bulletins: BulletinPage = {
       url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42004',
       is_sample: false,
       classification,
+      location: { municipality: 'Hinojosa del Valle', province: 'Badajoz', lon: -6.19, lat: 38.47 },
     },
     {
       id: 2,
@@ -106,6 +107,7 @@ export const bulletins: BulletinPage = {
       url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42035',
       is_sample: true,
       classification: { ...classification, model_confidence: 0.55, needs_review: true },
+      location: null,
     },
     {
       id: 3,
@@ -118,6 +120,7 @@ export const bulletins: BulletinPage = {
       url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26905',
       is_sample: false,
       classification: null,
+      location: null,
     },
   ],
 }

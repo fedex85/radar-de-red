@@ -41,6 +41,17 @@ describe('BulletinFeed', () => {
     expect(wrapper.find('[data-test="unclassified"]').text()).toContain('Sin clasificar')
   })
 
+  it('muestra potencia y promotor, y permite situar en el mapa', async () => {
+    const wrapper = mountFeed({ kind: 'ready', data: bulletins })
+
+    const first = wrapper.findAll('[data-test="item"]')[0]!
+    expect(first.find('[data-test="power"]').text()).toBe('358,9 MW')
+    expect(first.text()).toContain('Proyecto Núñez de Balboa, S.L.')
+    await first.find('[data-test="locate"]').trigger('click')
+    expect(wrapper.emitted('locate')).toEqual([[1]])
+    expect(wrapper.findAll('[data-test="locate"]')).toHaveLength(1) // el resto no tiene ubicación
+  })
+
   it('tiene estados de carga, error con reintento y vacío', async () => {
     expect(mountFeed({ kind: 'loading' }).find('[data-test="loading"]').exists()).toBe(true)
 

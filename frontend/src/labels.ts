@@ -22,9 +22,9 @@ export const TECHNOLOGY_LABELS: Record<string, string> = {
 }
 
 export const LEVELS: { level: CapacityLevel; label: string; detail: string }[] = [
-  { level: 'high', label: 'Alta', detail: '10 MW o más en algún punto' },
+  { level: 'high', label: 'Alta', detail: '10 MW o más' },
   { level: 'medium', label: 'Media', detail: 'menos de 10 MW' },
-  { level: 'exhausted', label: 'Agotada', detail: '0 MW en todos sus puntos' },
+  { level: 'exhausted', label: 'Agotada', detail: '0 MW' },
   { level: 'unknown', label: 'Sin dato', detail: 'no publicado' },
 ]
 

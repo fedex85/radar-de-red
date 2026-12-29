@@ -9,7 +9,7 @@ defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <section aria-labelledby="scrapers-title">
+  <section class="panel" aria-labelledby="scrapers-title">
     <h2 id="scrapers-title">Fuentes de datos</h2>
 
     <p v-if="state.kind === 'loading'" class="state">Cargando el estado de las fuentes…</p>
@@ -60,8 +60,15 @@ defineEmits<{ retry: [] }>()
 </template>
 
 <style scoped>
+.panel {
+  padding: 1.1rem 1.3rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
 h2 {
-  font-size: 1.35rem;
+  font-size: 1.75rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--rule);
 }
@@ -128,7 +135,7 @@ tbody th {
 .error {
   margin: 0.25rem 0 0;
   font-size: 0.8rem;
-  color: var(--exhausted);
+  color: var(--exhausted-text);
   max-width: 60ch;
   overflow-wrap: anywhere;
 }

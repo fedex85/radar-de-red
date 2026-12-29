@@ -13,7 +13,7 @@ describe('KpiStrip', () => {
     expect(text).toContain('de 1312 subestaciones admiten nueva generación')
     expect(text).toContain('78 %') // 2333 de 2989 puntos agotados
     expect(text).not.toContain('MW') // la suma de MW no es una lectura válida
-    expect(text).toContain('clasificaciones por revisar')
+    expect(text).toContain('clasificación por revisar, de 6')
   })
 
   it('no divide entre cero sin datos de capacidad', () => {

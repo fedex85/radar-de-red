@@ -9,6 +9,9 @@ vi.mock('maplibre-gl', () => {
   class FakeMap {
     on = vi.fn<() => void>()
     addControl = vi.fn<() => void>()
+    project = (): { x: number; y: number } => ({ x: 0, y: 0 })
+    getZoom = (): number => 5
+    getContainer = (): HTMLElement => document.createElement('div')
     remove = vi.fn<() => void>()
     getSource = vi.fn<() => undefined>()
   }
@@ -24,6 +27,15 @@ vi.mock('maplibre-gl', () => {
 const { default: CapacityMap } = await import('../CapacityMap.vue')
 
 describe('CapacityMap', () => {
+  it('avisa si el mapa base no carga, sin dejar de mostrar el mapa', async () => {
+    vi.stubGlobal('fetch', vi.fn<() => Promise<Response>>().mockRejectedValue(new TypeError('sin red')))
+    const wrapper = mount(CapacityMap, { props: { data: substations } })
+    await vi.waitFor(() => expect(wrapper.find('.map-error').exists()).toBe(true))
+
+    expect(wrapper.find('.map-error').text()).toContain('mapa base')
+    vi.unstubAllGlobals()
+  })
+
   it('ofrece un resumen en texto y la leyenda con los recuentos', () => {
     const wrapper = mount(CapacityMap, { props: { data: substations } })
 

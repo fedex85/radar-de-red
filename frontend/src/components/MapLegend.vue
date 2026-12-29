@@ -3,18 +3,24 @@ import type { CapacityLevel } from '@/api/types'
 import { formatInteger } from '@/format'
 import { LEVELS } from '@/labels'
 
-defineProps<{ counts: Record<CapacityLevel, number> }>()
+withDefaults(defineProps<{ counts: Record<CapacityLevel, number>; projects?: boolean }>(), {
+  projects: false,
+})
 </script>
 
 <template>
   <div class="legend">
-    <p class="title">Capacidad para nueva generación</p>
+    <p class="visually-hidden">Capacidad para nueva generación</p>
     <ul>
-      <li v-for="item in LEVELS" :key="item.level">
+      <li v-for="item in LEVELS.filter((level) => level.level !== 'unknown' || counts.unknown > 0)" :key="item.level">
         <span class="swatch" :class="`swatch--${item.level}`" aria-hidden="true" />
         <span class="label">{{ item.label }}</span>
         <span class="detail">{{ item.detail }}</span>
         <span class="count">{{ formatInteger(counts[item.level]) }}</span>
+      </li>
+      <li v-if="projects" class="projects">
+        <span class="swatch--project" aria-hidden="true" />
+        <span class="label">Proyecto del BOE</span>
       </li>
     </ul>
   </div>
@@ -22,31 +28,29 @@ defineProps<{ counts: Record<CapacityLevel, number> }>()
 
 <style scoped>
 .legend {
-  background: rgb(248 250 251 / 0.94);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.8rem;
-}
-
-.title {
-  margin: 0 0 0.35rem;
-  font-weight: 600;
+  padding: 0.7rem 1.1rem;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+  font-size: 0.88rem;
 }
 
 ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.6rem;
 }
 
 li {
-  display: grid;
-  grid-template-columns: 1rem auto 1fr auto;
+  display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+}
+
+.projects {
+  margin-left: auto;
 }
 
 .detail {
@@ -56,35 +60,39 @@ li {
 .count {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  text-align: right;
 }
 
 /* Misma codificación que el mapa: color y forma, para no depender solo del color. */
 .swatch {
-  width: 12px;
-  height: 12px;
+  flex: none;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  justify-self: center;
 }
 
 .swatch--high {
   background: var(--high);
-  border: 1px solid #fff;
 }
 
 .swatch--medium {
   background: var(--medium);
-  border: 1px solid #fff;
 }
 
 .swatch--exhausted {
   border: 2.5px solid var(--exhausted);
-  background: transparent;
 }
 
 .swatch--unknown {
   width: 8px;
   height: 8px;
   background: var(--unknown);
+}
+
+.swatch--project {
+  width: 8px;
+  height: 8px;
+  margin: 0 2px;
+  transform: rotate(45deg);
+  background: #fff;
 }
 </style>

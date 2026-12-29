@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
 
 import type { BulletinPage, ScraperStatus as ScraperStatusData, Stats, SubstationCollection } from '@/api/types'
 import BackendStatus from '@/components/BackendStatus.vue'
@@ -16,6 +16,19 @@ const stats = useApi<Stats>('/api/v1/stats')
 const substations = useApi<SubstationCollection>('/api/v1/substations')
 const bulletins = useApi<BulletinPage>('/api/v1/bulletins?limit=30')
 const scrapers = useApi<ScraperStatusData[]>('/api/v1/scrapers')
+
+const bulletinItems = computed(() =>
+  bulletins.state.value.kind === 'ready' ? bulletins.state.value.data.items : [],
+)
+const focus = ref<number | null>(null)
+const mapColumn = ref<HTMLElement | null>(null)
+
+async function showOnMap(id: number): Promise<void> {
+  focus.value = null // permite volver a pulsar la misma publicación
+  await nextTick()
+  focus.value = id
+  mapColumn.value?.scrollIntoView({ block: 'nearest' })
+}
 
 const threshold = computed(() =>
   stats.state.value.kind === 'ready' ? stats.state.value.data.review_threshold : 0.9,
@@ -50,8 +63,13 @@ const freshness = computed(() => {
     </section>
 
     <main class="workspace">
-      <div class="map-column">
-        <CapacityMap v-if="substations.state.value.kind === 'ready'" :data="substations.state.value.data" />
+      <div ref="mapColumn" class="map-column">
+        <CapacityMap
+          v-if="substations.state.value.kind === 'ready'"
+          :data="substations.state.value.data"
+          :bulletins="bulletinItems"
+          :focus="focus"
+        />
         <div v-else class="map-placeholder">
           <p v-if="substations.state.value.kind === 'loading'" class="state">Cargando subestaciones…</p>
           <p v-else class="state state--error">
@@ -71,6 +89,7 @@ const freshness = computed(() => {
         :state="bulletins.state.value"
         :threshold="threshold"
         @retry="bulletins.reload"
+        @locate="showOnMap"
       />
     </main>
 
@@ -99,31 +118,32 @@ const freshness = computed(() => {
 }
 
 h1 {
-  font-size: 2.4rem;
-  letter-spacing: 0.01em;
+  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  line-height: 0.95;
 }
 
 .tagline {
-  margin: 0.3rem 0 0;
+  margin: 0.6rem 0 0;
+  font-size: 1.1rem;
   color: var(--ink-soft);
   max-width: 62ch;
 }
 
 .freshness {
   margin: 0;
-  font-size: 0.85rem;
   color: var(--ink-soft);
 }
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-  gap: 1.5rem;
-  align-items: start;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  gap: 1.4rem;
 }
 
 .feed-column {
-  max-height: min(72vh, 680px);
+  /* La altura la marca el mapa; la lista se desplaza dentro. */
+  height: 0;
+  min-height: 100%;
 }
 
 .map-placeholder {
@@ -148,7 +168,8 @@ h1 {
   }
 
   .feed-column {
-    max-height: none;
+    height: auto;
+    min-height: 0;
   }
 }
 </style>

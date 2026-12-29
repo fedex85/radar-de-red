@@ -30,14 +30,14 @@ const description = computed(
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--ink-soft);
 }
 
 .bar {
-  width: 48px;
-  height: 6px;
-  background: var(--rule);
+  width: 72px;
+  height: 4px;
+  background: var(--track);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -46,10 +46,16 @@ const description = computed(
   display: block;
   height: 100%;
   background: var(--ink);
+  transform-origin: left;
+  animation: grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .meter--low .fill {
   background: var(--medium);
+}
+
+.meter--low .value {
+  color: var(--medium);
 }
 
 .value {
@@ -59,6 +65,6 @@ const description = computed(
 }
 
 .note {
-  font-style: italic;
+  color: inherit;
 }
 </style>

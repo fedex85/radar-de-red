@@ -55,8 +55,15 @@ onMounted(load)
 </template>
 
 <style scoped>
+.health {
+  padding: 1.1rem 1.3rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
 h2 {
-  font-size: 1.35rem;
+  font-size: 1.75rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--rule);
   margin-bottom: 0.75rem;
@@ -87,7 +94,7 @@ h2 {
 }
 
 .badge--error {
-  color: var(--exhausted);
+  color: var(--exhausted-text);
 }
 
 .badge--error::before {
