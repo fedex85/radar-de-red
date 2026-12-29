@@ -131,7 +131,7 @@ one the model itself reports. Below 90%, the notice is flagged for human review.
 | Frontend | Vue 3, TypeScript, Vite, MapLibre GL; types generated from OpenAPI |
 | Infrastructure | Docker Compose, Caddy, GitHub Actions |
 
-More than 200 tests across backend and frontend. CI runs them on every change, checks style and types, and
+More than 250 tests across backend and frontend. CI runs them on every change, checks style and types, and
 verifies that the application starts in Docker.
 
 ## Try it on your computer

@@ -132,7 +132,7 @@ porque es la que declara el propio modelo. Por debajo del 90 %, el anuncio se ma
 | Frontend | Vue 3, TypeScript, Vite, MapLibre GL; tipos generados desde OpenAPI |
 | Infraestructura | Docker Compose, Caddy, GitHub Actions |
 
-Más de 200 tests entre backend y frontend. La CI los ejecuta en cada cambio, revisa el estilo y los tipos,
+Más de 250 tests entre backend y frontend. La CI los ejecuta en cada cambio, revisa el estilo y los tipos,
 y comprueba que la aplicación arranca en Docker.
 
 ## Probarlo en tu ordenador
