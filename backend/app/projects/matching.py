@@ -15,9 +15,12 @@ from enum import StrEnum
 NAME_THRESHOLD = 0.9
 MW_TOLERANCE = 0.1
 
-# Expedientes del Ministerio (PFot-588, PEol-407 AC, PFOT-031-ALM): únicos en toda España. "AC"
-# (acumulado) no cambia el proyecto; "ALM" sí: es el módulo de baterías añadido a una planta.
-_STATE_CASE = re.compile(r"\bP(FOT|EOL)[\s-]{0,2}0*(\d{1,5})(?:[\s-]{0,2}(ALM)\b)?")
+# Expedientes del Ministerio (PFot-588, PEol-407 AC): únicos en toda España. "AC" (acumulado) no
+# cambia el proyecto; "ALM" y "EOL" sí: son módulos añadidos a una planta. El BOE los escribe de
+# varias formas: PFOT-031-ALM, PFOT-ALM-174 AC, PFot-ALM-084-EOL.
+_STATE_CASE = re.compile(
+    r"\bP(FOT|EOL)[\s-]{0,2}((?:(?:ALM|EOL)[\s-]{1,2})?)0*(\d{1,5})((?:[\s-]{0,2}(?:ALM|EOL)\b)*)"
+)
 # Asturias: "AUTO/2024/11341 (AT-14012)". Sale igual en el BOE y en el BOPA. El AT identifica la
 # instalación; el AUTO, cada trámite.
 _ASTURIAS_CASE = re.compile(r"\bAUTO/(\d{4})/(\d+)(?:\s*\(\s*(AT-\d+)\s*\))?")
@@ -84,8 +87,9 @@ def _find_cases(text: str, issuer: str) -> dict[str, CaseNumber]:
     upper = " ".join(text.upper().split())
     found: dict[str, CaseNumber] = {}
     for match in _STATE_CASE.finditer(upper):
-        kind, number, storage = match.groups()
-        key = f"P{kind}-{number}" + ("-ALM" if storage else "")
+        kind, before, number, after = match.groups()
+        modules = sorted(set(re.findall(r"ALM|EOL", before + after)))
+        key = "-".join([f"P{kind}", number, *modules])
         found.setdefault(key, CaseNumber(match.group(0).strip(), key, "estado"))
     if found:
         return found
@@ -117,7 +121,9 @@ def find_case_number(title: str, text: str | None, issuer: str) -> CaseNumber | 
 def quoted_name(title: str) -> str | None:
     """Primer nombre entre comillas del título: 'parque fotovoltaico "Heze"' → Heze."""
     match = _QUOTED.search(title)
-    return next((group.strip() for group in match.groups() if group), None) if match else None
+    name = next((group for group in match.groups() if group), "") if match else ""
+    # Comillas sin cerrar en el original: '"BESS Cáceres 2020 y "BESS Cáceres 2021"'.
+    return re.sub(r"\s+[ye]\s*$", "", name).strip() or None
 
 
 def _name_tokens(name: str) -> list[str]:

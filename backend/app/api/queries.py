@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api import schemas
 from app.capacity_levels import capacity_level
+from app.classification.power import checked_megawatts
 from app.classification.repository import current_classifications
 from app.geo import locate_entities
 from app.models import (
@@ -227,6 +228,9 @@ def bulletins(
                 is_sample=bulletin.is_sample,
                 project_id=row.project_id,
                 classification=classification,
+                capacity_mw=checked_megawatts(
+                    row.entities, f"{bulletin.title}\n{bulletin.text or ''}"
+                ),
                 location=schemas.LocationOut(
                     municipality=place.municipality,
                     province=place.province,

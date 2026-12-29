@@ -3,7 +3,6 @@ import type { Bulletin, BulletinPage } from '@/api/types'
 import type { RemoteState } from '@/composables/useApi'
 import { formatDate, formatNumber } from '@/format'
 import { CATEGORY_LABELS, SOURCE_LABELS, TECHNOLOGY_LABELS } from '@/labels'
-import { megawatts } from '@/map/projects'
 
 import ConfidenceMeter from './ConfidenceMeter.vue'
 
@@ -53,8 +52,8 @@ function promoter(item: Bulletin): string | null {
           <h3>
             <a :href="item.url" :title="item.title" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
           </h3>
-          <p v-if="megawatts(item) !== null" class="power" data-test="power">
-            {{ formatNumber(megawatts(item)!) }}<span> MW</span>
+          <p v-if="item.capacity_mw !== null" class="power" data-test="power">
+            {{ formatNumber(item.capacity_mw) }}<span> MW</span>
           </p>
         </div>
         <p v-if="promoter(item)" class="promoter">{{ promoter(item) }}</p>

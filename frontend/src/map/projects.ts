@@ -1,15 +1,10 @@
-import type { Bulletin, Project } from '@/api/types'
+import type { Project } from '@/api/types'
 
 export interface ProjectPlace {
   municipality: string
   province: string
   coordinates: [number, number]
   projects: Project[]
-}
-
-export function megawatts(bulletin: Bulletin): number | null {
-  const value = bulletin.classification?.entities?.potencia_mw
-  return typeof value === 'number' && value > 0 ? value : null
 }
 
 /** Una marca por municipio: los proyectos se sitúan en su centro y se superpondrían. */

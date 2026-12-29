@@ -100,6 +100,9 @@ class BulletinOut(BaseModel):
     is_sample: bool
     project_id: int | None
     classification: ClassificationOut | None
+    capacity_mw: float | None = Field(
+        description="Potencia que extrajo la IA, comprobada contra el texto del anuncio"
+    )
     location: LocationOut | None = Field(
         description="Aproximada: centro del municipio que extrajo la IA"
     )

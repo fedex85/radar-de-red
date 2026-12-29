@@ -171,6 +171,11 @@ export interface components {
             /** Project Id */
             project_id: number | null;
             classification: components["schemas"]["ClassificationOut"] | null;
+            /**
+             * Capacity Mw
+             * @description Potencia que extrajo la IA, comprobada contra el texto del anuncio
+             */
+            capacity_mw: number | null;
             /** @description Aproximada: centro del municipio que extrajo la IA */
             location: components["schemas"]["LocationOut"] | null;
         };

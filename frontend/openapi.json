@@ -404,6 +404,18 @@
               }
             ]
           },
+          "capacity_mw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Mw",
+            "description": "Potencia que extrajo la IA, comprobada contra el texto del anuncio"
+          },
           "location": {
             "anyOf": [
               {
@@ -429,6 +441,7 @@
           "is_sample",
           "project_id",
           "classification",
+          "capacity_mw",
           "location"
         ],
         "title": "BulletinOut"

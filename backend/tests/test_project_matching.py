@@ -33,6 +33,8 @@ HEZE = Candidate(
         ),
         ('fotovoltaica y eólica "Las Quinientas". Expdte. PFot-032-ALM.', "PFOT-32-ALM"),
         ('expediente PFot-539 AC "Parque Fotovoltaico Jaime I"', "PFOT-539"),
+        ("en la provincia de Cáceres. Exp.: PFOT-ALM-174 AC.", "PFOT-174-ALM"),
+        ("del proyecto PFot-ALM-084-EOL Hibridación Eólica Los Belos", "PFOT-84-ALM-EOL"),
         ("del proyecto PFot-146, que comprende la planta Centaurus VI", "PFOT-146"),
         ("Red Eléctrica de España, expediente SE24/004.", "gobierno de canarias|SE24/004"),
         ("Expediente: 2026/123", "gobierno de canarias|2026/123"),
@@ -55,6 +57,7 @@ def test_case_number_falls_back_to_the_text() -> None:
 def test_quoted_name() -> None:
     assert quoted_name('el parque fotovoltaico "Heze" de 42,48 MW') == "Heze"
     assert quoted_name("el parque «Los Vientos I» en Zaragoza") == "Los Vientos I"
+    assert quoted_name('baterías "BESS Cáceres 2020 y "BESS Cáceres 2021"') == "BESS Cáceres 2020"
     assert quoted_name("sin comillas") is None
 
 

@@ -10,6 +10,7 @@ from geoalchemy2 import WKTElement
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.classification.power import checked_megawatts
 from app.classification.repository import current_classifications
 from app.classification.taxonomy import Category
 from app.geo import locate_entities
@@ -60,12 +61,6 @@ def _text(entities: Mapping[str, object], key: str) -> str | None:
     return value.strip() or None if isinstance(value, str) else None
 
 
-def _megawatts(entities: Mapping[str, object]) -> float | None:
-    value = entities.get("potencia_mw")
-    valid = isinstance(value, int | float) and not isinstance(value, bool) and value > 0
-    return float(value) if valid else None  # type: ignore[arg-type]
-
-
 def _publications(session: Session) -> list[_Publication]:
     """Publicaciones de proyectos con su clasificación vigente, de la más antigua a la más nueva."""
     current = current_classifications()
@@ -106,7 +101,7 @@ def _publications(session: Session) -> list[_Publication]:
                     promoter=_text(entities, "promotor"),
                     province=_text(entities, "provincia"),
                     technology=row.technology,
-                    megawatts=_megawatts(entities),
+                    megawatts=checked_megawatts(entities, f"{row.title}\n{row.text or ''}"),
                     is_sample=row.is_sample,
                 ),
             )
