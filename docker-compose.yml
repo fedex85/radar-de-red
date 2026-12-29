@@ -1,3 +1,6 @@
+# docker compose up --build                   base de datos + API (desarrollo)
+# docker compose --profile demo up -d --build además, worker programado y panel en Caddy
+
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -7,7 +10,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-radar}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Solo desde el propio equipo: en un servidor, la base de datos no se publica en internet.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -16,19 +20,69 @@ services:
       timeout: 5s
       retries: 10
 
+  # Aplica las migraciones al arrancar. No recibe las claves de IA: solo las usa el worker.
   backend:
     build: ./backend
     restart: unless-stopped
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-radar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-radar}
+      DATABASE_URL: &database_url postgresql+psycopg://${POSTGRES_USER:-radar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-radar}
       CORS_ORIGINS: '["http://localhost:5173"]'
+      REVIEW_THRESHOLD: ${REVIEW_THRESHOLD:-0.9}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
+        condition: service_healthy
+    healthcheck:
+      # urlopen falla con cualquier respuesta 4xx o 5xx.
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+
+  worker:
+    build: ./backend
+    profiles: [demo]
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: *database_url
+      SCRAPER_USER_AGENT: ${SCRAPER_USER_AGENT:-RadarDeRed/0.1 (proyecto de portfolio)}
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      REVIEW_THRESHOLD: ${REVIEW_THRESHOLD:-0.9}
+      WORKER_BOE_CRON: ${WORKER_BOE_CRON:-30 8,12 * * *}
+      WORKER_CAPACITY_CRON: ${WORKER_CAPACITY_CRON:-15 9 * * *}
+      WORKER_LOOKBACK_DAYS: ${WORKER_LOOKBACK_DAYS:-14}
+      WORKER_CLASSIFY_LIMIT: ${WORKER_CLASSIFY_LIMIT:-100}
+    depends_on:
+      backend:
+        condition: service_healthy  # con las migraciones ya aplicadas
+
+  web:
+    build: ./frontend
+    profiles: [demo]
+    restart: unless-stopped
+    environment:
+      # Con un dominio (radar.ejemplo.es), Caddy obtiene y renueva el certificado HTTPS.
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${WEB_HTTP_PORT:-8080}:80"
+      - "${WEB_HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy_data:/data  # certificados: si se pierden, hay que volver a pedirlos
+    depends_on:
+      backend:
         condition: service_healthy
 
 volumes:
   pgdata:
+  caddy_data:
