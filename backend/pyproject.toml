@@ -13,6 +13,7 @@ dependencies = [
     "httpx>=0.28",             # cliente HTTP de los scrapers
     "beautifulsoup4>=4.12",    # extracción de texto de páginas HTML
     "lxml>=5.3",               # parser rápido para BeautifulSoup
+    "apscheduler>=3.11,<4",    # tareas programadas del worker
     "geoalchemy2>=0.16",       # columnas geométricas de PostGIS en SQLAlchemy y Alembic
 ]
 
@@ -42,6 +43,10 @@ python_version = "3.12"
 strict = true
 files = ["app", "tests"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "apscheduler.*" # no publica tipos
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
