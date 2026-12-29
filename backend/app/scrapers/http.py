@@ -4,9 +4,10 @@ import logging
 import time
 from collections.abc import Callable
 from urllib.parse import urlsplit
-from urllib.robotparser import RobotFileParser
 
 import httpx
+
+from app.scrapers.robots import RobotsRules
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ class PoliteClient:
         self._sleep = sleep
         self._clock = clock
         self._last_request_at: dict[str, float] = {}
-        self._robots: dict[str, RobotFileParser] = {}
+        self._robots: dict[str, RobotsRules] = {}
 
     def __enter__(self) -> "PoliteClient":
         return self
@@ -84,26 +85,25 @@ class PoliteClient:
     def is_allowed(self, url: str) -> bool:
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
-        parser = self._robots.get(origin)
-        if parser is None:
-            parser = self._load_robots(origin)
-            self._robots[origin] = parser
-        return parser.can_fetch(self._user_agent, url)
+        rules = self._robots.get(origin)
+        if rules is None:
+            rules = self._load_robots(origin)
+            self._robots[origin] = rules
+        return rules.is_allowed(url)
 
-    def _load_robots(self, origin: str) -> RobotFileParser:
-        parser = RobotFileParser()
+    def _load_robots(self, origin: str) -> RobotsRules:
         robots_url = f"{origin}/robots.txt"
         self._wait_for_slot(robots_url)
         # Un fallo de red se propaga (y no se cachea): es un error de conexión, no un "prohibido".
         response = self._client.get(robots_url)
         if response.status_code == 200:
-            parser.parse(response.text.splitlines())
+            text = response.text
         elif 400 <= response.status_code < 500:
-            parser.parse([])  # sin robots.txt: todo permitido (convención estándar)
+            text = ""  # sin robots.txt: todo permitido (convención estándar)
         else:
             # 5xx: el sitio no puede decirnos qué está permitido, así que no rastreamos (RFC 9309).
-            parser.parse(["User-agent: *", "Disallow: /"])
-        return parser
+            text = "User-agent: *\nDisallow: /"
+        return RobotsRules(text, self._user_agent)
 
     def _wait_for_slot(self, url: str) -> None:
         host = urlsplit(url).netloc

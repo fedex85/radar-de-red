@@ -11,6 +11,7 @@ from app.models import Bulletin, CapacitySnapshot, RunStatus, ScraperRun, Source
 from app.scrapers.http import PoliteClient
 from app.worker import Worker, build_scheduler, missing_days
 from tests.boe_fakes import ENERGY_IDS, FakeBoe
+from tests.bopa_fakes import FakeBopa
 from tests.conftest import requires_db
 from tests.ide_fakes import FakeIde
 
@@ -24,11 +25,13 @@ def settings(lookback: int = 2) -> Settings:
 def make_worker(
     sessions: sessionmaker[Session], boe_down: bool = False, lookback: int = 2
 ) -> Worker:
-    boe, ide = FakeBoe(), FakeIde()
+    boe, bopa, ide = FakeBoe(), FakeBopa(), FakeIde()
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "www.boe.es":
             return httpx.Response(500) if boe_down else boe.handler(request)
+        if request.url.host.endswith("asturias.es"):
+            return bopa.handler(request)
         return ide.handler(request)
 
     def client(_: Settings) -> PoliteClient:

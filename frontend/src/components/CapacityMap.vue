@@ -179,7 +179,7 @@ function updateProjectMarkers(): void {
     if (place.projects.length === 1) {
       label = only!.capacity_mw === null ? '' : `${formatNumber(only!.capacity_mw)} MW`
     }
-    button.setAttribute('aria-label', `Proyecto del BOE en ${place.municipality}${label ? `, ${label}` : ''}`)
+    button.setAttribute('aria-label', `Proyecto en ${place.municipality}${label ? `, ${label}` : ''}`)
     const diamond = document.createElement('span')
     diamond.className = 'project-mark'
     button.append(diamond)

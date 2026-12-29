@@ -3,6 +3,7 @@
 python -m app.scrapers boe                       # hoy
 python -m app.scrapers boe --date 2026-12-22
 python -m app.scrapers boe --from 2026-12-01 --to 2026-12-22
+python -m app.scrapers bopa                      # Asturias, mismas opciones
 """
 
 import argparse
@@ -19,12 +20,14 @@ from app.logging_config import configure_logging
 from app.models import RunStatus
 from app.scrapers.base import Scraper
 from app.scrapers.boe import BoeScraper
+from app.scrapers.bopa import BopaScraper
 from app.scrapers.capacity.ide import IdeCapacityScraper
 from app.scrapers.http import PoliteClient
 from app.scrapers.runner import run_scraper
 
 SCRAPERS: dict[str, Callable[[PoliteClient, argparse.Namespace], Scraper[Any, Any]]] = {
     "boe": lambda client, args: BoeScraper(client, energy_only=not args.all),
+    "bopa": lambda client, args: BopaScraper(client, energy_only=not args.all),
     "ide": lambda client, args: IdeCapacityScraper(client),
 }
 
@@ -43,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--from", dest="date_from", type=date.fromisoformat)
     parser.add_argument("--to", dest="date_to", type=date.fromisoformat)
     parser.add_argument(
-        "--all", action="store_true", help="BOE: guardar también lo que no es energía"
+        "--all", action="store_true", help="boletines: guardar también lo que no es energía"
     )
     args = parser.parse_args(argv)
 

@@ -42,8 +42,8 @@ class Settings(BaseSettings):
     classification_max_input_chars: int = 6000
     review_threshold: float = 0.9
 
-    # Worker (hora de Madrid). El BOE se publica a primera hora; i-DE, una vez al mes.
-    worker_boe_cron: str = "30 8,12 * * *"
+    # Worker (hora de Madrid). Los boletines salen a primera hora; i-DE, una vez al mes.
+    worker_bulletins_cron: str = "30 8,12 * * *"
     worker_capacity_cron: str = "15 9 * * *"
     worker_lookback_days: int = 14
     worker_classify_limit: int = 100

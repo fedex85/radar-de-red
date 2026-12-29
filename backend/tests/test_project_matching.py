@@ -15,7 +15,7 @@ from app.projects.matching import (
 )
 
 HEZE = Candidate(
-    case=CaseNumber("PFOT-588", "PFOT-588"),
+    case=CaseNumber("PFOT-588", "PFOT-588", "estado"),
     name="Heze",
     promoter="Promotora Ejemplo, S.L.",
     province="Huesca",
@@ -81,8 +81,8 @@ def test_case_number_wins_even_if_power_and_name_change() -> None:
     assert find_match(later, {7: [HEZE]}) == (7, MatchMethod.CASE_NUMBER, 1.0)
 
 
-def test_different_case_numbers_never_match() -> None:
-    other = replace(HEZE, case=CaseNumber("PFOT-1", "PFOT-1"))
+def test_different_numbers_of_one_registry_never_match() -> None:
+    other = replace(HEZE, case=CaseNumber("PFOT-1", "PFOT-1", "estado"))
 
     assert find_match(other, {7: [HEZE]}) is None
 
@@ -105,3 +105,28 @@ def test_ambiguous_or_sample_data_is_kept_apart() -> None:
 
     assert find_match(no_case, {7: [HEZE], 8: [no_case]}) is None
     assert find_match(replace(HEZE, is_sample=True), {7: [HEZE]}) is None
+
+
+def test_asturian_case_is_the_same_in_boe_and_bopa() -> None:
+    boe = find_case_number(
+        "Anuncio … Expediente AUTO/2024/11341 (AT-14012).",
+        None,
+        "COMUNIDAD AUTÓNOMA DEL PRINCIPADO DE ASTURIAS",
+    )
+    bopa = find_case_number(
+        "Resolución … Expte. AUTO/2026/5361 (AT-14012).", None, "Principado de Asturias. X"
+    )
+
+    assert boe and bopa
+    assert boe.key == bopa.key == "ASTURIAS|AT-14012"
+
+
+def test_files_from_different_departments_can_be_one_project() -> None:
+    environment = find_case_number(
+        "Expte. IA-IA-0101/2026//AUTO/2026/70101.", None, "Principado de Asturias. X"
+    )
+    assert environment and environment.key == "ASTURIAS|AUTO/2026/70101"
+
+    # Impacto ambiental de un proyecto ya visto en Industria: se compara por nombre.
+    match = find_match(replace(HEZE, case=environment), {7: [HEZE]})
+    assert match and match[1] is MatchMethod.NAME

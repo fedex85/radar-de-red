@@ -20,7 +20,7 @@ withDefaults(defineProps<{ counts: Record<CapacityLevel, number>; projects?: boo
       </li>
       <li v-if="projects" class="projects">
         <span class="swatch--project" aria-hidden="true" />
-        <span class="label">Proyecto del BOE</span>
+        <span class="label">Proyecto en tramitación</span>
       </li>
     </ul>
   </div>

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.classification.repository import current_classifications
 from app.classification.taxonomy import Category
 from app.geo import locate_entities
-from app.models import Bulletin, ClassificationStatus, Project, ProjectEvent
+from app.models import Bulletin, ClassificationStatus, Project, ProjectEvent, Source
 from app.projects.matching import (
     Candidate,
     MatchMethod,
@@ -34,6 +34,8 @@ PROJECT_CATEGORIES = (
 )
 # El expediente aparece en el título o en los primeros párrafos.
 TEXT_PREFIX = 3000
+# Los boletines autonómicos no suelen decir en qué provincia están: se da por sabido.
+SOURCE_PROVINCE = {"bopa": "Asturias"}
 _LOCK_ID = 52_401  # identificador arbitrario del bloqueo de esta tarea en PostgreSQL
 
 
@@ -75,10 +77,12 @@ def _publications(session: Session) -> list[_Publication]:
             Bulletin.department,
             Bulletin.is_sample,
             func.left(Bulletin.text, TEXT_PREFIX).label("text"),
+            Source.code.label("source"),
             current.c.category,
             current.c.technology,
             current.c.entities,
         )
+        .join(Source, Source.id == Bulletin.source_id)
         .join(current, current.c.bulletin_id == Bulletin.id)
         .where(
             current.c.status == ClassificationStatus.OK.value,
@@ -88,7 +92,8 @@ def _publications(session: Session) -> list[_Publication]:
     )
     result = []
     for row in rows:
-        entities = row.entities or {}
+        entities = dict(row.entities or {})
+        entities["provincia"] = _text(entities, "provincia") or SOURCE_PROVINCE.get(row.source)
         result.append(
             _Publication(
                 bulletin_id=row.id,

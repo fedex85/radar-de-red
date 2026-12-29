@@ -18,6 +18,9 @@ MW_TOLERANCE = 0.1
 # Expedientes del Ministerio (PFot-588, PEol-407 AC, PFOT-031-ALM): únicos en toda España. "AC"
 # (acumulado) no cambia el proyecto; "ALM" sí: es el módulo de baterías añadido a una planta.
 _STATE_CASE = re.compile(r"\bP(FOT|EOL)[\s-]{0,2}0*(\d{1,5})(?:[\s-]{0,2}(ALM)\b)?")
+# Asturias: "AUTO/2024/11341 (AT-14012)". Sale igual en el BOE y en el BOPA. El AT identifica la
+# instalación; el AUTO, cada trámite.
+_ASTURIAS_CASE = re.compile(r"\bAUTO/(\d{4})/(\d+)(?:\s*\(\s*(AT-\d+)\s*\))?")
 # Los demás, solo si el texto los presenta como expediente.
 _LABELLED_CASE = re.compile(
     r"\bEXP(?:EDIENTE|DTE|TE)?\.?\s*(?:N[UÚ]M\.?|N\.?\s?[ºO°]\.?)?\s*:?\s*"
@@ -50,6 +53,9 @@ class MatchMethod(StrEnum):
 class CaseNumber:
     label: str  # como aparece en el anuncio
     key: str  # normalizado y con el órgano que lo asigna, si no es único en España
+    # Dos números distintos de la misma serie son proyectos distintos. Sin serie no se puede
+    # saber: un proyecto tiene un expediente en Industria y otro en Medio Ambiente.
+    series: str | None = None
 
 
 @dataclass(frozen=True)
@@ -80,14 +86,22 @@ def _find_cases(text: str, issuer: str) -> dict[str, CaseNumber]:
     for match in _STATE_CASE.finditer(upper):
         kind, number, storage = match.groups()
         key = f"P{kind}-{number}" + ("-ALM" if storage else "")
-        found.setdefault(key, CaseNumber(match.group(0).strip(), key))
+        found.setdefault(key, CaseNumber(match.group(0).strip(), key, "estado"))
     if found:
         return found
+    if "asturias" in fold(issuer):
+        for match in _ASTURIAS_CASE.finditer(upper):
+            installation = match.group(3)
+            key = f"ASTURIAS|{installation or match.group(0)}"
+            series = "asturias-at" if installation else None
+            found.setdefault(key, CaseNumber(match.group(0), key, series))
+        if found:
+            return found
     for match in _LABELLED_CASE.finditer(upper):
         label = match.group(1)
         if any(ch.isdigit() for ch in label):
             key = f"{fold(issuer)}|{label}"[:200]
-            found.setdefault(key, CaseNumber(label, key))
+            found.setdefault(key, CaseNumber(label, key, fold(issuer)))
     return found
 
 
@@ -167,11 +181,12 @@ def find_match(
         members = list(members)
         if any(member.is_sample != candidate.is_sample for member in members):
             continue
-        keys = {member.case.key for member in members if member.case}
-        if candidate.case and candidate.case.key in keys:
+        cases = [member.case for member in members if member.case]
+        if candidate.case and candidate.case.key in {case.key for case in cases}:
             return project_id, MatchMethod.CASE_NUMBER, 1.0
-        if candidate.case and keys:
-            continue  # los dos tienen expediente y no es el mismo
+        series = candidate.case.series if candidate.case else None
+        if series and series in {case.series for case in cases}:
+            continue  # números distintos del mismo registro
         score = max((name_score(candidate, member) for member in members), default=0.0)
         if score:
             scores.append((score, project_id))

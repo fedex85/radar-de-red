@@ -1,4 +1,4 @@
-"""Proceso que mantiene los datos al día: BOE, clasificación y capacidad de red.
+"""Proceso que mantiene los datos al día: boletines, clasificación y capacidad de red.
 
 python -m app.worker          # se queda en marcha y ejecuta cada tarea a su hora
 python -m app.worker --once   # una pasada completa y termina
@@ -24,6 +24,7 @@ from app.logging_config import configure_logging
 from app.models import RunStatus, ScraperRun, Source
 from app.projects.service import run as link_projects
 from app.scrapers.boe import BoeScraper
+from app.scrapers.bopa import BopaScraper
 from app.scrapers.capacity.ide import IdeCapacityScraper
 from app.scrapers.http import PoliteClient
 from app.scrapers.runner import run_scraper
@@ -31,6 +32,7 @@ from app.scrapers.runner import run_scraper
 logger = logging.getLogger(__name__)
 TIMEZONE = ZoneInfo("Europe/Madrid")
 MAX_CONSECUTIVE_FAILURES = 2
+BULLETIN_SCRAPERS: tuple[type[BoeScraper] | type[BopaScraper], ...] = (BoeScraper, BopaScraper)
 
 
 def missing_days(session: Session, source_code: str, today: date, lookback: int) -> list[date]:
@@ -82,22 +84,26 @@ class Worker:
         self._today = today
 
     def update_bulletins(self) -> None:
-        """BOE: recupera los días que falten, clasifica lo nuevo y lo agrupa por proyecto."""
-        with self._sessions() as session:
-            days = missing_days(
-                session, BoeScraper.code, self._today(), self._settings.worker_lookback_days
-            )
-        failures = 0
+        """Recupera los días que falten, clasifica lo nuevo y lo agrupa por proyecto."""
         with self._client_factory(self._settings) as client:
-            for day in days:
-                summary = run_scraper(BoeScraper(client), self._sessions, day)
-                failures = failures + 1 if summary.status is RunStatus.FAILED else 0
-                if failures >= MAX_CONSECUTIVE_FAILURES:
-                    # Si la fuente está caída no insistimos con el resto de días.
-                    logger.warning("worker.source_unavailable", extra={"source": BoeScraper.code})
-                    break
+            for scraper_type in BULLETIN_SCRAPERS:
+                self._catch_up(scraper_type(client))
         self.classify()
         link_projects(self._sessions)
+
+    def _catch_up(self, scraper: BoeScraper | BopaScraper) -> None:
+        with self._sessions() as session:
+            days = missing_days(
+                session, scraper.code, self._today(), self._settings.worker_lookback_days
+            )
+        failures = 0
+        for day in days:
+            summary = run_scraper(scraper, self._sessions, day)
+            failures = failures + 1 if summary.status is RunStatus.FAILED else 0
+            if failures >= MAX_CONSECUTIVE_FAILURES:
+                # Si la fuente está caída no insistimos con el resto de días.
+                logger.warning("worker.source_unavailable", extra={"source": scraper.code})
+                break
 
     def classify(self) -> None:
         try:
@@ -124,7 +130,7 @@ class Worker:
 
     def jobs(self) -> list[tuple[str, Callable[[], None], str]]:
         return [
-            ("bulletins", self.update_bulletins, self._settings.worker_boe_cron),
+            ("bulletins", self.update_bulletins, self._settings.worker_bulletins_cron),
             ("capacity", self.update_capacity, self._settings.worker_capacity_cron),
         ]
 

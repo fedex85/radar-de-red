@@ -37,5 +37,6 @@ export const RUN_STATUS_LABELS: Record<string, string> = {
 
 export const SOURCE_LABELS: Record<string, string> = {
   boe: 'BOE',
+  bopa: 'BOPA',
   'ide-capacidad-generacion': 'i-DE',
 }
