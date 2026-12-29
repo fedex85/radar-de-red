@@ -49,10 +49,12 @@ tests vale más que algo grande a medias.
    queda como `failed` (sin clasificar) y se reintenta en la siguiente ejecución. Tabla
    `classifications` con `model_confidence` (sin calibrar) y `calibrated_confidence` (pendiente).
    Groq en modo JSON simple: el modo de esquema estricto solo lo admiten algunos modelos.
-5. **Proyectos y duplicados** — `projects` + `project_events` (un proyecto aparece en varios
-   boletines a lo largo de su tramitación). Emparejamiento con rapidfuzz sobre nombre/promotor
-   + misma provincia + MW parecidos (±10 %).
-6. 🟡 **API y panel** (hecho, salvo la tabla de proyectos, que depende del paso 5) — `/api/v1/nodes` (GeoJSON, filtro por bbox), `/api/v1/bulletins`,
+5. ✅ **Proyectos y duplicados** — `projects` + `project_events`. Manda el número de expediente,
+   que el BOE repite en los anuncios de un mismo proyecto. Sin él: nombre + provincia +
+   tecnología, y además promotor o MW (±10 %). Los MW no bastan ni son obligatorios: cambian entre
+   trámites (PFot-541 pasó de 77 a 97 MW). Se usa `difflib` en lugar de rapidfuzz: con cientos de
+   proyectos no hace falta otra dependencia. Ante la duda no se unen.
+6. ✅ **API y panel** — `/api/v1/nodes` (GeoJSON, filtro por bbox), `/api/v1/bulletins`,
    `/api/v1/projects`. Panel: KPIs, mapa con clustering y escala accesible (verde/ámbar/rojo/gris
    con leyenda y texto, no solo color), fecha y fuente en cada punto, feed con badge de confianza,
    tabla de proyectos ordenable. Estados de carga, error y vacío. Etiqueta visible

@@ -5,8 +5,8 @@
 Mapa de la capacidad disponible en la red eléctrica española y radar de proyectos detectados en
 boletines oficiales (BOE, BOPA, BOJA…), clasificados con IA.
 
-> Estado: scrapers, clasificación con IA, API, panel y actualización automática en marcha.
-> Siguiente: agrupar publicaciones por proyecto. Ver [PLAN.md](PLAN.md) para el plan completo y las
+> Estado: scrapers, clasificación con IA, proyectos, API, panel y actualización automática en
+> marcha. Ver [PLAN.md](PLAN.md) para el plan completo y las
 > decisiones de diseño.
 
 ## Stack
@@ -99,6 +99,25 @@ Notas:
   `calibrated_confidence` se rellenará cuando haya revisiones suficientes para calibrarla.
 - Cambiar de modelo o de versión de prompt vuelve a clasificar todo (queda el histórico).
 
+## Proyectos
+
+Un proyecto aparece en varios anuncios a lo largo de su tramitación. El worker los agrupa después
+de clasificar; a mano:
+
+```sh
+uv run python -m app.projects            # añade lo nuevo
+uv run python -m app.projects --rebuild  # reagrupa desde cero (cambian los identificadores)
+```
+
+Reglas, en este orden (`app/projects/matching.py`):
+1. **Mismo expediente** (`PFot-588`, `PFOT-031-ALM`…): mismo proyecto, aunque cambien el nombre o
+   la potencia. Expedientes distintos nunca se unen.
+2. Sin expediente en alguno de los dos: nombre casi idéntico, misma provincia, tecnología
+   compatible y, además, mismo promotor o una potencia parecida (±10 %).
+3. Ante la duda, proyectos separados. «Centaurus IV» y «Centaurus VI» no se unen.
+
+Cada unión guarda la regla que la causó (`project_events.match_method`) y se ve en el panel.
+
 ## Worker: datos al día
 
 Un proceso aparte (APScheduler) descarga el BOE a las 8:30 y a las 12:30, clasifica lo nuevo y
@@ -164,7 +183,7 @@ npm run lint && npm run test:unit && npm run build
 ## Estructura
 
 ```
-backend/    API FastAPI, migraciones Alembic, scrapers, clasificación y worker
+backend/    API FastAPI, migraciones Alembic, scrapers, clasificación, proyectos y worker
 frontend/   Panel en Vue 3 (y Caddy para servirlo en la demo)
 PLAN.md     Plan por fases, decisiones y riesgos
 CLAUDE.md   Reglas para agentes de IA que trabajen en el repo
