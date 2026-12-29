@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.classification.classifier import ClassificationResult, classify
-from app.classification.llm import AnthropicClient, GroqClient, LLMClient, QuotaExceededError
+from app.classification.llm import AnthropicClient, GroqClient, LLMClient, LLMUnavailableError
 from app.classification.prompt import PROMPT_VERSION
 from app.classification.repository import pending_bulletins, save_result
 from app.config import Settings
@@ -27,8 +27,8 @@ class ClassificationSummary:
     ok: int
     to_review: int
     failed: int
-    # El LLM no admite más peticiones por ahora: el resto queda para la próxima pasada.
-    quota_exceeded: bool = False
+    # Por qué dejó de atender el LLM, si pasó. El resto queda para la próxima pasada.
+    stopped_by: str | None = None
 
     @property
     def remaining(self) -> int:
@@ -72,7 +72,7 @@ def classify_pending(
             session, prompt_version=PROMPT_VERSION, model=llm.model, limit=limit
         )
     ok = to_review = failed = 0
-    quota_exceeded = False
+    stopped_by: str | None = None
     for index, bulletin in enumerate(bulletins):
         if index:
             sleep(settings.llm_min_interval_s)
@@ -85,12 +85,12 @@ def classify_pending(
                 max_attempts=settings.llm_max_attempts,
                 sleep=sleep,
             )
-        except QuotaExceededError as exc:
+        except LLMUnavailableError as exc:
             logger.warning(
-                "classification.quota_exceeded",
+                "classification.stopped",
                 extra={"error": str(exc)[:500], "retry_after_s": exc.retry_after_s},
             )
-            quota_exceeded = True
+            stopped_by = str(exc)
             break
         with session_factory() as session:  # una transacción por publicación: nada se pierde
             save_result(session, result)
@@ -102,4 +102,4 @@ def classify_pending(
             to_review += result.needs_review
         if on_result:
             on_result(bulletin, result)
-    return ClassificationSummary(len(bulletins), ok, to_review, failed, quota_exceeded)
+    return ClassificationSummary(len(bulletins), ok, to_review, failed, stopped_by)

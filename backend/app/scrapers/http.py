@@ -14,8 +14,24 @@ logger = logging.getLogger(__name__)
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 
-class RobotsDisallowedError(Exception):
+MAX_REDIRECTS = 5
+
+
+class BlockedUrlError(Exception):
+    """La URL no se descarga por una regla propia o del sitio."""
+
+
+class RobotsDisallowedError(BlockedUrlError):
     """La URL está prohibida por el robots.txt del sitio."""
+
+
+class UnsafeRedirectError(BlockedUrlError):
+    """El sitio redirige fuera de su dominio o a una dirección sin https."""
+
+
+def _site(host: str) -> str:
+    """Dominio registrable aproximado: "www.boe.es" y "boe.es" son el mismo sitio."""
+    return ".".join(host.lower().split(".")[-2:])
 
 
 class PoliteClient:
@@ -34,7 +50,7 @@ class PoliteClient:
         self._client = httpx.Client(
             headers={"User-Agent": user_agent},
             timeout=timeout_s,
-            follow_redirects=True,
+            follow_redirects=False,  # se siguen a mano, comprobando cada salto
             transport=transport,
         )
         self._user_agent = user_agent
@@ -61,9 +77,24 @@ class PoliteClient:
         Devuelve la respuesta tal cual para cualquier código no reintentable (incluido 404):
         decidir qué significa es cosa del scraper.
         """
-        if not self.is_allowed(url):
-            raise RobotsDisallowedError(url)
+        for _ in range(MAX_REDIRECTS + 1):
+            if not self.is_allowed(url):
+                raise RobotsDisallowedError(url)
+            response = self._get_with_retries(url, headers)
+            if response.next_request is None:
+                return response
+            url = self._checked_redirect(url, str(response.next_request.url))
+        raise UnsafeRedirectError(f"Demasiadas redirecciones: {url}")
 
+    @staticmethod
+    def _checked_redirect(origin: str, target: str) -> str:
+        """Una web comprometida no debe poder llevarnos a un servicio interno."""
+        start, end = urlsplit(origin), urlsplit(target)
+        if end.scheme != "https" or _site(end.hostname or "") != _site(start.hostname or ""):
+            raise UnsafeRedirectError(f"{origin} redirige a {target}")
+        return target
+
+    def _get_with_retries(self, url: str, headers: dict[str, str] | None) -> httpx.Response:
         attempt = 0
         while True:
             self._wait_for_slot(url)
@@ -96,6 +127,9 @@ class PoliteClient:
         self._wait_for_slot(robots_url)
         # Un fallo de red se propaga (y no se cachea): es un error de conexión, no un "prohibido".
         response = self._client.get(robots_url)
+        if response.next_request is not None:
+            target = self._checked_redirect(robots_url, str(response.next_request.url))
+            response = self._client.get(target)
         if response.status_code == 200:
             text = response.text
         elif 400 <= response.status_code < 500:

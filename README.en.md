@@ -260,7 +260,6 @@ With ports 80 and 443 open and a domain pointing to the server, add this to `.en
 command. The HTTPS certificate is obtained and renewed automatically.
 
 ```sh
-APP_ENV=production
 SITE_ADDRESS=radar.example.com
 WEB_HTTP_PORT=80
 WEB_HTTPS_PORT=443

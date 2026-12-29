@@ -6,7 +6,8 @@ consejería autonómica, y la mayoría de anuncios de Transición Ecológica son
 """
 
 import re
-import unicodedata
+
+from app.text import without_accents
 
 # Se comparan sin tildes y en minúsculas.
 _KEYWORDS = (
@@ -44,14 +45,9 @@ _KEYWORDS = (
 _UNITS = re.compile(r"\b\d+(?:[.,]\d+)?\s?(?:mw|mwp|mwn|kv)\b")
 
 
-def _fold(value: str) -> str:
-    decomposed = unicodedata.normalize("NFD", value.lower())
-    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
-
-
 def energy_matches(title: str) -> list[str]:
     """Devuelve los términos de energía encontrados en el título (vacío si no es relevante)."""
-    folded = _fold(title)
+    folded = without_accents(title)
     found = [keyword for keyword in _KEYWORDS if keyword in folded]
     found.extend(match.group(0) for match in _UNITS.finditer(folded))
     return found

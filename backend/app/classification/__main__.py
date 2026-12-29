@@ -68,12 +68,12 @@ def main(argv: list[str] | None = None) -> int:
         f"Clasificadas: {summary.ok} de {summary.pending} (a revisar: {summary.to_review}) · "
         f"fallidas: {summary.failed}"
     )
-    if summary.quota_exceeded:
+    if summary.stopped_by:
         print(
-            f"Cupo del LLM agotado: quedan {summary.remaining} sin clasificar. "
-            "Lo ya hecho está guardado; vuelve a lanzarlo más tarde."
+            f"El LLM no atiende: {summary.stopped_by}\n"
+            f"Quedan {summary.remaining} sin clasificar. Lo ya hecho está guardado."
         )
-    return 1 if summary.failed or summary.quota_exceeded else 0
+    return 1 if summary.failed or summary.stopped_by else 0
 
 
 if __name__ == "__main__":

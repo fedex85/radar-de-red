@@ -262,7 +262,6 @@ Con los puertos 80 y 443 abiertos y un dominio que apunte al servidor, añade es
 comando de Docker. El certificado HTTPS se obtiene y se renueva solo.
 
 ```sh
-APP_ENV=production
 SITE_ADDRESS=radar.ejemplo.es
 WEB_HTTP_PORT=80
 WEB_HTTPS_PORT=443

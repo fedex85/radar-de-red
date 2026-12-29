@@ -7,8 +7,8 @@ from app.classification.llm import (
     AnthropicClient,
     GroqClient,
     LLMError,
+    LLMUnavailableError,
     Message,
-    QuotaExceededError,
 )
 from tests.llm_fakes import valid_json
 
@@ -135,5 +135,32 @@ def test_daily_quota_is_not_a_momentary_limit(message: str, headers: dict[str, s
         lambda r: httpx.Response(429, headers=headers, json={"error": {"message": message}})
     )
 
-    with pytest.raises(QuotaExceededError):
+    with pytest.raises(LLMUnavailableError) as error:
         groq(transport).complete_json("s", [Message("user", "x")], SCHEMA)
+    assert not error.value.retryable
+
+
+@pytest.mark.parametrize(
+    ("status", "message", "retryable"),
+    [(401, "Invalid API Key", False), (404, "model not found", False), (503, "overloaded", True)],
+)
+def test_provider_problems_are_not_the_fault_of_the_publication(
+    status: int, message: str, retryable: bool
+) -> None:
+    transport = httpx.MockTransport(
+        lambda r: httpx.Response(status, json={"error": {"message": message}})
+    )
+
+    with pytest.raises(LLMUnavailableError) as error:
+        groq(transport).complete_json("s", [Message("user", "x")], SCHEMA)
+    assert error.value.retryable is retryable
+
+
+def test_a_rejected_publication_does_not_stop_the_rest() -> None:
+    transport = httpx.MockTransport(
+        lambda r: httpx.Response(400, json={"error": {"message": "Reduce the model input"}})
+    )
+
+    with pytest.raises(LLMError) as error:
+        groq(transport).complete_json("s", [Message("user", "x")], SCHEMA)
+    assert not isinstance(error.value, LLMUnavailableError)

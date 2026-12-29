@@ -20,7 +20,8 @@ from app.models import (
     Source,
     Substation,
 )
-from app.projects.matching import MatchMethod, fold
+from app.projects.matching import MatchMethod
+from app.text import fold
 
 FIRST_PERIOD = timedelta(days=1)
 # Si estuvo apagado un mes, un correo con todo lo atrasado no lo leería nadie.

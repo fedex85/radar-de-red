@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy.orm import sessionmaker
 
+from app.clock import today
 from app.config import get_settings
 from app.db import get_engine
 from app.logging_config import configure_logging
@@ -34,9 +35,9 @@ SCRAPERS: dict[str, Callable[[PoliteClient, argparse.Namespace], Scraper[Any, An
 
 def _dates(args: argparse.Namespace) -> list[date]:
     if args.date_from:
-        end = args.date_to or date.today()
+        end = args.date_to or today()
         return [args.date_from + timedelta(days=n) for n in range((end - args.date_from).days + 1)]
-    return [args.date or date.today()]
+    return [args.date or today()]
 
 
 def main(argv: list[str] | None = None) -> int:

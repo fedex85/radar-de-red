@@ -62,3 +62,12 @@ def test_nodes_without_id_get_a_stable_ordinal_code() -> None:
     ]
 
     assert codes == ["13.2kV#1", "30kV#1", "13.2kV#2", "30kV#2"]
+
+
+def test_ignores_files_hosted_elsewhere() -> None:
+    page = (
+        '<a href="https://otro.example/documents/d/guest/2026_12_03_r1-001_generacion-1-">'
+        '<img src="/csv.svg"></a>'
+    )
+
+    assert find_csv_links(page) == {}

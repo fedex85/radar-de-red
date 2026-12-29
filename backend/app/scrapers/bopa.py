@@ -26,7 +26,7 @@ from app.scrapers.base import (
     normalize_whitespace,
 )
 from app.scrapers.filters import energy_matches
-from app.scrapers.http import PoliteClient, RobotsDisallowedError
+from app.scrapers.http import BlockedUrlError, PoliteClient
 from app.scrapers.pdf import extract_pdf_text
 from app.scrapers.repository import save_bulletins
 
@@ -189,11 +189,11 @@ class BopaScraper(Scraper[BopaItem, BulletinRecord]):
         return save_bulletins(session, source, records, run_id)
 
     def _fetch_text(self, url: str) -> str | None:
-        """Texto del PDF; si falla, la publicación se guarda sin texto."""
+        """Texto del PDF; si falla, la publicación se guarda sin texto y el worker lo reintenta."""
         try:
             response = self._client.get(url)
             response.raise_for_status()
             return extract_pdf_text(response.content, skip_lines=_PAGE_FURNITURE)
-        except (httpx.HTTPError, RobotsDisallowedError, StructureChangedError) as exc:
+        except (httpx.HTTPError, BlockedUrlError, StructureChangedError) as exc:
             logger.warning("bopa.text_unavailable", extra={"url": url, "error": repr(exc)})
             return None

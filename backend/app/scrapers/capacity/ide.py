@@ -19,7 +19,8 @@ from app.scrapers.capacity.cnmc_format import CapacityRow, decode, parse_generat
 from app.scrapers.capacity.repository import CapacityRecord, save_capacity
 from app.scrapers.http import PoliteClient
 
-PAGE_URL = "https://www.i-de.es/conexion-red-electrica/produccion-energia/mapa-capacidad-acceso"
+SITE_URL = "https://www.i-de.es"
+PAGE_URL = f"{SITE_URL}/conexion-red-electrica/produccion-energia/mapa-capacidad-acceso"
 _FILE_LINK = re.compile(
     r"/documents/d/guest/(\d{4})_(\d{2})_(\d{2})_r1-001_generacion(?:-\d+-)?$", re.IGNORECASE
 )
@@ -40,8 +41,11 @@ def find_csv_links(html: str, base_url: str = PAGE_URL) -> dict[date, str]:
         icon_src = str(icon.get("src", "")) if isinstance(icon, Tag) else ""
         if "csv" not in icon_src.lower() and not href.lower().endswith(".csv"):
             continue
+        url = urljoin(base_url, href)
+        if not url.startswith(f"{SITE_URL}/"):  # solo se descarga de la propia web de i-DE
+            continue
         year, month, day = (int(part) for part in match.groups())
-        links.setdefault(date(year, month, day), urljoin(base_url, href))
+        links.setdefault(date(year, month, day), url)
     return links
 
 
@@ -54,7 +58,7 @@ def _looks_like_csv(response: httpx.Response) -> bool:
 class IdeCapacityScraper(Scraper[CapacityRow, CapacityRecord]):
     code = "ide-capacidad-generacion"
     name = "i-DE · Capacidad de acceso de generación"
-    base_url = "https://www.i-de.es"
+    base_url = SITE_URL
     scraper_type = ScraperType.FILE
 
     def __init__(self, client: PoliteClient) -> None:

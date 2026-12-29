@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from app.scrapers.http import PoliteClient, RobotsDisallowedError
+from app.scrapers.http import PoliteClient, RobotsDisallowedError, UnsafeRedirectError
 
 ROBOTS = "User-agent: *\nDisallow: /diario_boe/xml.php?\n"
 
@@ -102,3 +102,45 @@ def test_robots_server_error_disallows_everything() -> None:
     client = make_client(httpx.MockTransport(handler), FakeTime(), min_interval_s=0)
 
     assert not client.is_allowed("https://boe.test/a")
+
+
+def redirecting_to(target: str) -> httpx.MockTransport:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text=ROBOTS)
+        if request.url.path == "/a":
+            return httpx.Response(302, headers={"location": target})
+        return httpx.Response(200, text="destino")
+
+    return httpx.MockTransport(handler)
+
+
+def test_follows_redirects_inside_the_same_site() -> None:
+    client = make_client(redirecting_to("https://www.boe.test/b"), FakeTime(), min_interval_s=0)
+
+    assert client.get("https://boe.test/a").text == "destino"
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "https://otro.example/b",
+        "http://boe.test/b",  # sin cifrar
+        "http://169.254.169.254/latest/meta-data",  # servicio interno de un proveedor de nube
+        "http://localhost:5432/",
+        "https://boe.test/a",  # en bucle
+    ],
+)
+def test_blocks_unsafe_redirects(target: str) -> None:
+    client = make_client(redirecting_to(target), FakeTime(), min_interval_s=0)
+
+    with pytest.raises(UnsafeRedirectError):
+        client.get("https://boe.test/a")
+
+
+def test_robots_txt_also_applies_to_the_redirect_target() -> None:
+    target = "https://boe.test/diario_boe/xml.php?id=1"
+    client = make_client(redirecting_to(target), FakeTime(), min_interval_s=0)
+
+    with pytest.raises(RobotsDisallowedError):
+        client.get("https://boe.test/a")

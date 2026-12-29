@@ -9,7 +9,6 @@ import logging
 import sys
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
@@ -18,11 +17,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.classification.service import ConfigError, build_client, classify_pending
+from app.clock import TIMEZONE, today
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.digest.service import send as send_digest
 from app.logging_config import configure_logging
-from app.models import RunStatus, ScraperRun, Source
+from app.models import Bulletin, RunStatus, ScraperRun, Source
 from app.projects.service import run as link_projects
 from app.scrapers.boe import BoeScraper
 from app.scrapers.bopa import BopaScraper
@@ -31,18 +31,18 @@ from app.scrapers.http import PoliteClient
 from app.scrapers.runner import run_scraper
 
 logger = logging.getLogger(__name__)
-TIMEZONE = ZoneInfo("Europe/Madrid")
 MAX_CONSECUTIVE_FAILURES = 2
 BULLETIN_SCRAPERS: tuple[type[BoeScraper] | type[BopaScraper], ...] = (BoeScraper, BopaScraper)
 
 
-def missing_days(session: Session, source_code: str, today: date, lookback: int) -> list[date]:
+def missing_days(session: Session, source_code: str, until: date, lookback: int) -> list[date]:
     """Días sin una ejecución válida, de más antiguo a más reciente.
 
     "empty" solo cuenta si se comprobó un día posterior: un 404 de hoy puede ser que el
-    boletín aún no se haya publicado.
+    boletín aún no se haya publicado. También cuentan los días con alguna publicación sin texto,
+    porque falló su descarga.
     """
-    first = today - timedelta(days=lookback)
+    first = until - timedelta(days=lookback)
     rows = session.execute(
         select(ScraperRun.target_date, ScraperRun.status, ScraperRun.started_at)
         .join(Source)
@@ -57,6 +57,17 @@ def missing_days(session: Session, source_code: str, today: date, lookback: int)
             or (status == RunStatus.EMPTY.value and started_at.astimezone(TIMEZONE).date() > target)
         )
     }
+    done -= set(
+        session.scalars(
+            select(Bulletin.published_on)
+            .join(Source)
+            .where(
+                Source.code == source_code,
+                Bulletin.published_on >= first,
+                Bulletin.text.is_(None),
+            )
+        )
+    )
     days = (first + timedelta(days=n) for n in range(lookback + 1))
     return [day for day in days if day not in done]
 
@@ -77,7 +88,7 @@ class Worker:
         session_factory: sessionmaker[Session],
         *,
         client_factory: Callable[[Settings], PoliteClient] = http_client,
-        today: Callable[[], date] = lambda: datetime.now(TIMEZONE).date(),
+        today: Callable[[], date] = today,
     ) -> None:
         self.settings = settings
         self._sessions = session_factory

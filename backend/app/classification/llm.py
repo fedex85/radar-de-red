@@ -21,11 +21,11 @@ class LLMError(Exception):
         self.retry_after_s = retry_after_s
 
 
-class QuotaExceededError(LLMError):
-    """Cupo agotado (p. ej. tokens por día): fallaría igual con cualquier otra publicación."""
+class LLMUnavailableError(LLMError):
+    """El proveedor no atiende (cupo, clave, modelo retirado, caída).
 
-    def __init__(self, message: str, *, retry_after_s: float | None = None):
-        super().__init__(message, retryable=False, retry_after_s=retry_after_s)
+    No es culpa de la publicación: fallaría igual con cualquier otra.
+    """
 
 
 @dataclass(frozen=True)
@@ -67,21 +67,21 @@ def _raise_for_status(response: httpx.Response, provider: str) -> None:
         message = detail.get("message") if isinstance(detail, dict) else str(detail)
     except ValueError:
         message = response.text[:300]
+    code, lowered = response.status_code, (message or "").lower()
     retry_after_s = _retry_after(response)
-    if response.status_code == 429 and (
-        "per day" in (message or "").lower() or (retry_after_s or 0) > MAX_RETRY_WAIT_S
-    ):
-        raise QuotaExceededError(f"{provider}: {message}", retry_after_s=retry_after_s)
-    hint = ""
-    if response.status_code == 401:
-        hint = " (revisa la clave de API en .env)"
-    elif response.status_code in {400, 404} and "model" in (message or "").lower():
-        hint = " (revisa el nombre del modelo en .env; Groq retira modelos a menudo)"
-    raise LLMError(
-        f"{provider} respondió {response.status_code}: {message}{hint}",
-        retryable=response.status_code in RETRYABLE_STATUS,
-        retry_after_s=retry_after_s,
-    )
+    text = f"{provider} respondió {code}: {message}"
+    if code in RETRYABLE_STATUS:
+        # Un límite por día no se arregla esperando unos segundos.
+        exhausted = "per day" in lowered or (retry_after_s or 0) > MAX_RETRY_WAIT_S
+        raise LLMUnavailableError(text, retryable=not exhausted, retry_after_s=retry_after_s)
+    if code in {401, 403}:
+        raise LLMUnavailableError(f"{text} (revisa la clave de API en .env)", retryable=False)
+    if code == 404 or "decommissioned" in lowered:
+        raise LLMUnavailableError(
+            f"{text} (revisa el nombre del modelo en .env; Groq retira modelos a menudo)",
+            retryable=False,
+        )
+    raise LLMError(text, retryable=False)
 
 
 class GroqClient:
@@ -120,7 +120,7 @@ class GroqClient:
         try:
             response = self._client.post("/chat/completions", json=payload)
         except httpx.TransportError as exc:
-            raise LLMError(f"groq: error de red ({exc!r})", retryable=True) from exc
+            raise LLMUnavailableError(f"groq: error de red ({exc!r})", retryable=True) from exc
         _raise_for_status(response, self.provider)
         data = response.json()
         try:
@@ -184,7 +184,7 @@ class AnthropicClient:
         try:
             response = self._client.post("/messages", json=payload)
         except httpx.TransportError as exc:
-            raise LLMError(f"anthropic: error de red ({exc!r})", retryable=True) from exc
+            raise LLMUnavailableError(f"anthropic: error de red ({exc!r})", retryable=True) from exc
         _raise_for_status(response, self.provider)
         data = response.json()
         tool_inputs = [

@@ -1,18 +1,21 @@
 """API de lectura del panel: /api/v1/…"""
 
-from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy.orm import Session
 
 from app.api import queries, schemas
 from app.classification.taxonomy import Category, Technology
+from app.clock import today
 from app.config import get_settings
 from app.db import get_session
 
 router = APIRouter(prefix="/api/v1")
 DbSession = Annotated[Session, Depends(get_session)]
+# Con límites: un entero que no cabe en PostgreSQL daría un error 500.
+Offset = Annotated[int, Query(ge=0, le=100_000)]
+RowId = Annotated[int, Path(ge=1, le=2**31 - 1)]
 
 
 def parse_bbox(bbox: str | None) -> queries.BBox | None:
@@ -40,7 +43,7 @@ def list_substations(
 
 
 @router.get("/substations/{substation_id}", tags=["capacidad"])
-def get_substation(substation_id: int, session: DbSession) -> schemas.SubstationDetail:
+def get_substation(substation_id: RowId, session: DbSession) -> schemas.SubstationDetail:
     """Detalle de una subestación: puntos de conexión e histórico de capacidad."""
     detail = queries.substation_detail(session, substation_id)
     if detail is None:
@@ -52,7 +55,7 @@ def get_substation(substation_id: int, session: DbSession) -> schemas.Substation
 def list_bulletins(
     session: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Offset = 0,
     category: Category | None = None,
     needs_review: bool | None = None,
     include_irrelevant: bool = False,
@@ -72,7 +75,7 @@ def list_bulletins(
 def list_projects(
     session: DbSession,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Offset = 0,
     technology: Technology | None = None,
 ) -> schemas.ProjectPage:
     """Proyectos con sus publicaciones, del último publicado al más antiguo."""
@@ -84,9 +87,7 @@ def list_projects(
 @router.get("/stats", tags=["panel"])
 def get_stats(session: DbSession) -> schemas.Stats:
     """KPIs del panel."""
-    return queries.stats(
-        session, today=date.today(), review_threshold=get_settings().review_threshold
-    )
+    return queries.stats(session, today=today(), review_threshold=get_settings().review_threshold)
 
 
 @router.get("/scrapers", tags=["panel"])

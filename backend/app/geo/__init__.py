@@ -6,12 +6,13 @@ paquete es-atlas. Son centroides: sirven para señalar una zona, no una parcela.
 
 import csv
 import re
-import unicodedata
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+
+from app.text import without_accents
 
 DATA_FILE = Path(__file__).with_name("municipios.csv")
 _ARTICLE_LAST = re.compile(r"^(.*), (el|la|los|las|les|els|l'|a|o|as|os|es|sa)$")
@@ -25,17 +26,11 @@ class Place:
     lat: float
 
 
-def _fold(value: str) -> str:
-    decomposed = unicodedata.normalize("NFD", value.casefold())
-    plain = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
-    return " ".join(plain.split())
-
-
 def _variants(name: str) -> set[str]:
     """Formas de un topónimo: bilingües ("Alacant/Alicante") y con el artículo al final."""
     result: set[str] = set()
     for part in [name, *name.split("/")]:
-        folded = _fold(part)
+        folded = " ".join(without_accents(part).split())
         match = _ARTICLE_LAST.match(folded)
         if match:
             article, rest = match.group(2), match.group(1)

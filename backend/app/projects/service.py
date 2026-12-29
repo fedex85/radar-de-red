@@ -140,6 +140,29 @@ def _refresh(project: Project, publications: list[_Publication]) -> None:
     project.is_sample = candidates[0].is_sample
 
 
+def _release_duplicates(
+    session: Session, members: dict[int, list[_Publication]], linked_ids: set[int]
+) -> None:
+    """Suelta las publicaciones cuyo expediente ya es de un proyecto anterior.
+
+    Pasa cuando el texto, donde estaba el expediente, se descargó después de crear el proyecto. Se
+    vuelven a emparejar en esta misma pasada.
+    """
+    owners: dict[tuple[str, bool], int] = {}
+    for project_id in sorted(members):
+        for publication in list(members[project_id]):
+            case = publication.candidate.case
+            if case is None:
+                continue
+            owner = owners.setdefault((case.key, publication.candidate.is_sample), project_id)
+            if owner != project_id:
+                members[project_id].remove(publication)
+                linked_ids.discard(publication.bulletin_id)
+                session.execute(
+                    delete(ProjectEvent).where(ProjectEvent.bulletin_id == publication.bulletin_id)
+                )
+
+
 def link_projects(session: Session, *, rebuild: bool = False) -> LinkSummary:
     """Vincula lo pendiente y actualiza los proyectos. Repetirlo no cambia nada.
 
@@ -164,10 +187,12 @@ def link_projects(session: Session, *, rebuild: bool = False) -> LinkSummary:
 
     projects = {project.id: project for project in session.scalars(select(Project))}
     members: dict[int, list[_Publication]] = {project_id: [] for project_id in projects}
-    linked_ids = set()
+    linked_ids: set[int] = set()
     for event in session.scalars(select(ProjectEvent)):
         members[event.project_id].append(publications[event.bulletin_id])
         linked_ids.add(event.bulletin_id)
+
+    _release_duplicates(session, members, linked_ids)
 
     created = linked = unidentified = 0
     for publication in publications.values():

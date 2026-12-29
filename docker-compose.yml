@@ -25,7 +25,6 @@ services:
     build: ./backend
     restart: unless-stopped
     environment:
-      APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: &database_url postgresql+psycopg://${POSTGRES_USER:-radar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-radar}
       CORS_ORIGINS: '["http://localhost:5173"]'
@@ -49,7 +48,6 @@ services:
     restart: unless-stopped
     command: ["python", "-m", "app.worker"]
     environment:
-      APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: *database_url
       SCRAPER_USER_AGENT: ${SCRAPER_USER_AGENT:-RadarDeRed/0.1 (proyecto de portfolio)}

@@ -26,7 +26,7 @@ from app.scrapers.base import (
     normalize_whitespace,
 )
 from app.scrapers.filters import energy_matches
-from app.scrapers.http import PoliteClient, RobotsDisallowedError
+from app.scrapers.http import BlockedUrlError, PoliteClient
 from app.scrapers.repository import save_bulletins
 
 logger = logging.getLogger(__name__)
@@ -162,13 +162,13 @@ class BoeScraper(Scraper[BoeItem, BulletinRecord]):
         return save_bulletins(session, source, records, run_id)
 
     def _fetch_text(self, external_id: str) -> str | None:
-        """Texto completo; si falla, se guarda la publicación sin texto y se reintenta otro día."""
+        """Texto completo; si falla, la publicación se guarda sin texto y el worker lo reintenta."""
         url = TEXT_URL.format(external_id=external_id)
         try:
             response = self._client.get(url)
             response.raise_for_status()
             return extract_text(response.text)
-        except (httpx.HTTPError, RobotsDisallowedError, StructureChangedError) as exc:
+        except (httpx.HTTPError, BlockedUrlError, StructureChangedError) as exc:
             logger.warning(
                 "boe.text_unavailable", extra={"external_id": external_id, "error": repr(exc)}
             )

@@ -8,7 +8,7 @@ from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.classification.taxonomy import Technology
-from app.projects.matching import fold
+from app.text import fold
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 PROJECT_DIR = BACKEND_DIR.parent
@@ -26,7 +26,6 @@ def _split(value: str) -> list[str]:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILES, extra="ignore")
 
-    app_env: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
     database_url: str = "postgresql+psycopg://radar:radar@localhost:5432/radar"
     cors_origins: list[str] = ["http://localhost:5173"]

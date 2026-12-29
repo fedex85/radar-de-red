@@ -3,12 +3,14 @@
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.classification.classifier import ClassificationResult
 from app.models import Bulletin, Classification, ClassificationStatus
+
+MAX_FAILURES = 5
 
 
 def current_classifications() -> Any:
@@ -35,17 +37,30 @@ def pending_bulletins(
 ) -> list[Bulletin]:
     """Publicaciones sin una clasificación correcta para esta versión de prompt y modelo.
 
-    Las que fallaron vuelven a salir: un fallo puntual del LLM no las deja sin clasificar.
+    Las que fallaron vuelven a salir, hasta MAX_FAILURES: insistir siempre con un anuncio que el
+    modelo no resuelve gastaría cupo cada día. Si cambia el texto, se empieza de cero.
     """
-    already_ok = exists().where(
-        Classification.bulletin_id == Bulletin.id,
-        Classification.status == ClassificationStatus.OK.value,
-        Classification.prompt_version == prompt_version,
-        Classification.model == model,
-    )
+
+    def attempts(status: ClassificationStatus) -> Any:
+        return (
+            select(func.count())
+            .select_from(Classification)
+            .where(
+                Classification.bulletin_id == Bulletin.id,
+                Classification.status == status.value,
+                Classification.prompt_version == prompt_version,
+                Classification.model == model,
+                Classification.created_at >= Bulletin.updated_at,
+            )
+            .scalar_subquery()
+        )
+
     statement = (
         select(Bulletin)
-        .where(~already_ok)
+        .where(
+            attempts(ClassificationStatus.OK) == 0,
+            attempts(ClassificationStatus.FAILED) < MAX_FAILURES,
+        )
         .order_by(Bulletin.published_on.desc(), Bulletin.id)
         .limit(limit)
     )

@@ -49,6 +49,11 @@ class BulletinRecord:
     url_pdf: str | None
     text: str | None
 
+    def __post_init__(self) -> None:
+        # El panel enlaza a esta dirección: un "javascript:" sería una inyección en el navegador.
+        if not self.url.startswith("https://"):
+            raise StructureChangedError(f"Enlace no válido en {self.external_id}: {self.url!r}")
+
     @property
     def content_hash(self) -> str:
         return content_hash(self.title, self.text)

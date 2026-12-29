@@ -6,11 +6,12 @@ duplicado se ve y se corrige, una fusión equivocada mezcla datos sin que se not
 """
 
 import re
-import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from enum import StrEnum
+
+from app.text import fold
 
 NAME_THRESHOLD = 0.9
 MW_TOLERANCE = 0.1
@@ -72,15 +73,6 @@ class Candidate:
     technology: str | None = None
     megawatts: float | None = None
     is_sample: bool = False
-
-
-def fold(value: str) -> str:
-    """Minúsculas, sin tildes y con un solo espacio entre palabras."""
-    decomposed = unicodedata.normalize("NFD", value.casefold())
-    plain = "".join(
-        ch if ch.isalnum() else " " for ch in decomposed if not unicodedata.combining(ch)
-    )
-    return " ".join(plain.split())
 
 
 def _find_cases(text: str, issuer: str) -> dict[str, CaseNumber]:

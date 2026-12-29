@@ -7,11 +7,11 @@ todas las distribuidoras, así que añadir otra solo requiere saber dónde publi
 
 import csv
 import io
-import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 from app.scrapers.base import StructureChangedError, normalize_whitespace
+from app.text import without_accents
 
 GENERATION_COLUMNS = (
     "Gestor de red",
@@ -72,8 +72,7 @@ class CapacityRow:
 
 
 def _fold(value: str) -> str:
-    decomposed = unicodedata.normalize("NFD", normalize_whitespace(value).casefold())
-    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return without_accents(normalize_whitespace(value))
 
 
 def srid_for_province(province: str) -> int:

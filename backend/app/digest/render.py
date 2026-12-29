@@ -8,12 +8,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from html import escape
-from zoneinfo import ZoneInfo
 
 from app.classification.taxonomy import CATEGORY_LABELS, TECHNOLOGY_LABELS
+from app.clock import TIMEZONE
 from app.digest.build import CapacityChange, DigestContent, ProjectNews
 
-TIMEZONE = ZoneInfo("Europe/Madrid")
 MAX_ROWS = 15  # por sección; el resto se resume en una línea
 _MONTHS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 _SOURCES = {"boe": "BOE", "bopa": "BOPA"}

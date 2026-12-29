@@ -12,6 +12,7 @@ from app.classification.prompt import PROMPT_VERSION
 from app.classification.repository import pending_bulletins, save_result
 from app.db import get_session
 from app.main import app
+from app.models import ScraperRun, Source
 from app.scrapers.runner import run_scraper
 from tests.boe_fakes import ENERGY_IDS, FakeBoe
 from tests.conftest import requires_db
@@ -169,3 +170,37 @@ def test_bulletins_include_approximate_location(client: TestClient) -> None:
 
     assert location["municipality"] == "Hinojosa del Valle"
     assert location["province"] == "Badajoz"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/substations/99999999999999",
+        "/api/v1/substations/0",
+        "/api/v1/bulletins?offset=99999999999999999999999",
+        "/api/v1/projects?offset=99999999999999999999999",
+        "/api/v1/substations?bbox=nan,1,2,3",
+    ],
+)
+def test_out_of_range_numbers_are_rejected(client: TestClient, path: str) -> None:
+    assert client.get(path).status_code == 422
+
+
+def test_scraper_errors_do_not_expose_internal_details(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    errors = {
+        "a": ("StructureChangedError: Falta la cabecera", "Falta la cabecera"),
+        "b": ("ConnectTimeout: https://interno/x", "La fuente no respondió"),
+        "c": ("OperationalError: host=db user=radar", "Error interno: consulta los registros"),
+    }
+    with session_factory() as session:
+        for code, (error, _) in errors.items():
+            source = Source(code=code, name=code, base_url="x", scraper_type="api")
+            source.runs.append(ScraperRun(status="failed", error=error))
+            session.add(source)
+        session.commit()
+
+    shown = {s["code"]: s["last_run"]["error"] for s in client.get("/api/v1/scrapers").json()}
+
+    assert shown == {code: public for code, (_, public) in errors.items()}

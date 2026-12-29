@@ -177,3 +177,24 @@ def test_rebuild_gives_the_same_grouping(boletin: Boletin) -> None:
     summary = run(boletin.sessions, rebuild=True)
 
     assert (summary.created, summary.linked) == (1, 1)
+
+
+def test_case_number_found_later_joins_the_existing_project(boletin: Boletin) -> None:
+    boletin.publish('Parque "Heze". Expte. PFot-588.', date(2026, 11, 1))
+    late = boletin.publish(
+        "Anuncio sin número en el título",
+        date(2026, 11, 2),
+        entities={"proyecto": "Otro nombre", "promotor": None, "potencia_mw": None},
+    )
+    assert run(boletin.sessions).created == 2
+
+    with boletin.sessions() as session:  # se descarga por fin el texto, con el expediente
+        session.get_one(Bulletin, late).text = "a) Expediente: PFot-588."
+        session.commit()
+    boletin.classify(late)
+    run(boletin.sessions)
+
+    with boletin.sessions() as session:
+        project = session.scalars(select(Project)).one()
+        assert session.scalar(select(func.count()).select_from(ProjectEvent)) == 2
+    assert project.case_key == "PFOT-588"

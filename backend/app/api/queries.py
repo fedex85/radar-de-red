@@ -12,6 +12,7 @@ from app.api import schemas
 from app.capacity_levels import capacity_level
 from app.classification.power import checked_megawatts
 from app.classification.repository import current_classifications
+from app.classification.taxonomy import Category
 from app.geo import locate_entities
 from app.models import (
     Bulletin,
@@ -26,6 +27,7 @@ from app.models import (
     Source,
     Substation,
 )
+from app.scrapers.base import ScraperError, StructureChangedError
 
 BBox = tuple[float, float, float, float]
 
@@ -175,7 +177,7 @@ def bulletins(
     if needs_review is not None:
         conditions.append(latest.c.needs_review.is_(needs_review))
     if not include_irrelevant:
-        conditions.append(func.coalesce(latest.c.category, "") != "no_relevante")
+        conditions.append(func.coalesce(latest.c.category, "") != Category.NO_RELEVANTE.value)
     where = and_(true(), *conditions)
 
     base = (
@@ -362,7 +364,11 @@ def stats(session: Session, *, today: date, review_threshold: float) -> schemas.
         session.scalar(
             select(func.count())
             .select_from(Bulletin)
-            .where(Bulletin.published_on >= today - timedelta(days=30))
+            .outerjoin(classes, classes.c.bulletin_id == Bulletin.id)
+            .where(
+                Bulletin.published_on >= today - timedelta(days=30),
+                func.coalesce(classes.c.category, "") != Category.NO_RELEVANTE.value,
+            )
         )
         or 0
     )
@@ -380,6 +386,22 @@ def stats(session: Session, *, today: date, review_threshold: float) -> schemas.
         unclassified=total_bulletins - classification[0],
         review_threshold=review_threshold,
     )
+
+
+def _public_error(error: str | None) -> str | None:
+    """Motivo del fallo apto para el panel, que es público.
+
+    Los errores previstos se escriben para que los lea una persona. Los demás pueden llevar
+    direcciones o consultas internas: el detalle queda en la base de datos y en los registros.
+    """
+    if error is None:
+        return None
+    kind, _, message = error.partition(": ")
+    if kind in {ScraperError.__name__, StructureChangedError.__name__}:
+        return message
+    if kind.endswith(("Timeout", "ConnectError", "ReadError", "ProtocolError")):
+        return "La fuente no respondió"
+    return "Error interno: consulta los registros"
 
 
 def scraper_statuses(session: Session) -> list[schemas.ScraperStatus]:
@@ -414,7 +436,7 @@ def scraper_statuses(session: Session) -> list[schemas.ScraperStatus]:
                 duration_ms=row.duration_ms,
                 items_found=row.items_found,
                 items_new=row.items_new,
-                error=row.error,
+                error=_public_error(row.error),
             )
         result.append(
             schemas.ScraperStatus(

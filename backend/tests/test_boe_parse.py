@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from app.scrapers.base import FetchResult, StructureChangedError
+from app.scrapers.base import BulletinRecord, FetchResult, StructureChangedError
 from app.scrapers.boe import BoeScraper, extract_text
 from tests.conftest import read_fixture
 
@@ -59,3 +59,19 @@ def test_extract_text_from_document_page() -> None:
 def test_extract_text_detects_layout_change() -> None:
     with pytest.raises(StructureChangedError):
         extract_text("<html><body><div id='otro'><p>Hola</p></div></body></html>")
+
+
+def test_only_https_links_are_accepted() -> None:
+    record = {
+        "external_id": "X",
+        "published_on": date(2026, 12, 22),
+        "section": "1",
+        "department": "D",
+        "epigraph": None,
+        "title": "T",
+        "url_pdf": None,
+        "text": None,
+    }
+
+    with pytest.raises(StructureChangedError, match="Enlace no válido"):
+        BulletinRecord(url="javascript:alert(1)", **record)  # type: ignore[arg-type]
