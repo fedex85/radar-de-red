@@ -68,7 +68,12 @@ def main(argv: list[str] | None = None) -> int:
         f"Clasificadas: {summary.ok} de {summary.pending} (a revisar: {summary.to_review}) · "
         f"fallidas: {summary.failed}"
     )
-    return 1 if summary.failed else 0
+    if summary.quota_exceeded:
+        print(
+            f"Cupo del LLM agotado: quedan {summary.remaining} sin clasificar. "
+            "Lo ya hecho está guardado; vuelve a lanzarlo más tarde."
+        )
+    return 1 if summary.failed or summary.quota_exceeded else 0
 
 
 if __name__ == "__main__":

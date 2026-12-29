@@ -110,7 +110,12 @@ class Worker:
         )
         logger.info(
             "worker.classified",
-            extra={"ok": summary.ok, "to_review": summary.to_review, "failed": summary.failed},
+            extra={
+                "ok": summary.ok,
+                "to_review": summary.to_review,
+                "failed": summary.failed,
+                "remaining": summary.remaining,
+            },
         )
 
     def update_capacity(self) -> None:

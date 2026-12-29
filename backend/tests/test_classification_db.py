@@ -6,8 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.classification.classifier import classify
+from app.classification.llm import QuotaExceededError
 from app.classification.prompt import PROMPT_VERSION
 from app.classification.repository import pending_bulletins, save_result
+from app.classification.service import classify_pending as run_service
+from app.config import Settings
 from app.models import Classification
 from app.scrapers.runner import run_scraper
 from tests.boe_fakes import ENERGY_IDS, FakeBoe
@@ -78,3 +81,22 @@ def test_low_confidence_is_stored_for_review(session_factory: sessionmaker[Sessi
     with session_factory() as session:
         flags = set(session.scalars(select(Classification.needs_review)))
     assert flags == {True}
+
+
+def test_exhausted_quota_stops_and_leaves_the_rest_pending(
+    session_factory: sessionmaker[Session],
+) -> None:
+    run_scraper(FakeBoe().scraper(), session_factory, date(2026, 12, 22))
+    settings = Settings(_env_file=None)
+    llm = FakeLLM(valid_json(), QuotaExceededError("tokens per day"))
+
+    summary = run_service(session_factory, llm, settings, limit=50, sleep=lambda _: None)
+
+    assert (summary.ok, summary.failed, summary.quota_exceeded) == (1, 0, True)
+    assert summary.remaining == len(ENERGY_IDS) - 1
+    assert len(llm.calls) == 2  # no insiste con las demás
+    with session_factory() as session:
+        assert len(list(session.scalars(select(Classification)))) == 1  # ni guarda fallos
+    # La siguiente pasada retoma justo lo que faltaba.
+    later = run_service(session_factory, FakeLLM(), settings, limit=50, sleep=lambda _: None)
+    assert later.ok == len(ENERGY_IDS) - 1

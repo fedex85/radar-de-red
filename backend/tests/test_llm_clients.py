@@ -3,7 +3,13 @@ import json
 import httpx
 import pytest
 
-from app.classification.llm import AnthropicClient, GroqClient, LLMError, Message
+from app.classification.llm import (
+    AnthropicClient,
+    GroqClient,
+    LLMError,
+    Message,
+    QuotaExceededError,
+)
 from tests.llm_fakes import valid_json
 
 SCHEMA = {"type": "object"}
@@ -115,3 +121,19 @@ def test_anthropic_forces_the_tool_and_returns_its_input() -> None:
     assert body["tools"][0]["input_schema"] == SCHEMA
     assert body["system"] == "sistema"
     assert json.loads(response.text)["tecnologia"] == "almacenamiento"
+
+
+@pytest.mark.parametrize(
+    ("message", "headers"),
+    [
+        ("Rate limit reached for model `x` on tokens per day (TPD): Limit 200000", {}),
+        ("Rate limit reached", {"retry-after": "536"}),
+    ],
+)
+def test_daily_quota_is_not_a_momentary_limit(message: str, headers: dict[str, str]) -> None:
+    transport = httpx.MockTransport(
+        lambda r: httpx.Response(429, headers=headers, json={"error": {"message": message}})
+    )
+
+    with pytest.raises(QuotaExceededError):
+        groq(transport).complete_json("s", [Message("user", "x")], SCHEMA)

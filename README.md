@@ -97,6 +97,9 @@ Notas:
 - `model_confidence` es la confianza que declara el modelo, **sin calibrar**. Por debajo de
   `REVIEW_THRESHOLD` la clasificación queda marcada para revisión humana.
   `calibrated_confidence` se rellenará cuando haya revisiones suficientes para calibrarla.
+- Si se agota el cupo diario del LLM, se detiene sin marcar fallos y la siguiente pasada retoma lo
+  pendiente. Con el plan gratuito de Groq (200.000 tokens al día para `openai/gpt-oss-120b`) caben
+  unas 60 publicaciones al día.
 - Cambiar de modelo o de versión de prompt vuelve a clasificar todo (queda el histórico).
 
 ## Proyectos

@@ -8,14 +8,19 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from app.classification.llm import LLMClient, LLMError, Message
+from app.classification.llm import (
+    MAX_RETRY_WAIT_S,
+    LLMClient,
+    LLMError,
+    Message,
+    QuotaExceededError,
+)
 from app.classification.prompt import PROMPT_VERSION, SYSTEM_PROMPT, build_user_message
 from app.classification.schema import ClassificationOutput
 from app.models import Bulletin
 
 logger = logging.getLogger(__name__)
 SCHEMA = ClassificationOutput.model_json_schema()
-MAX_BACKOFF_S = 60.0
 
 
 @dataclass(frozen=True)
@@ -50,6 +55,7 @@ def classify(
     max_attempts: int = 3,
     sleep: Callable[[float], None] = time.sleep,
 ) -> ClassificationResult:
+    """Lanza QuotaExceededError sin gastar intentos: no es un fallo de esta publicación."""
     prompt = build_user_message(bulletin, max_input_chars)
     messages = [Message(role="user", content=prompt.text)]
     total_latency = 0
@@ -59,11 +65,13 @@ def classify(
     for attempt in range(1, max_attempts + 1):
         try:
             response = client.complete_json(SYSTEM_PROMPT, messages, SCHEMA)
+        except QuotaExceededError:
+            raise
         except LLMError as exc:
             last_error = str(exc)
             if not exc.retryable or attempt == max_attempts:
                 break
-            wait = min(exc.retry_after_s or 2.0 * 2 ** (attempt - 1), MAX_BACKOFF_S)
+            wait = min(exc.retry_after_s or 2.0 * 2 ** (attempt - 1), MAX_RETRY_WAIT_S)
             logger.warning("llm.retry", extra={"bulletin_id": bulletin.id, "wait_s": wait})
             sleep(wait)
             continue

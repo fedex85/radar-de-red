@@ -11,6 +11,7 @@ from typing import Any, Literal, Protocol
 import httpx
 
 RETRYABLE_STATUS = frozenset({408, 409, 429, 500, 502, 503, 504, 529})
+MAX_RETRY_WAIT_S = 60.0  # si el proveedor pide esperar más, no se reintenta en esta pasada
 
 
 class LLMError(Exception):
@@ -18,6 +19,13 @@ class LLMError(Exception):
         super().__init__(message)
         self.retryable = retryable
         self.retry_after_s = retry_after_s
+
+
+class QuotaExceededError(LLMError):
+    """Cupo agotado (p. ej. tokens por día): fallaría igual con cualquier otra publicación."""
+
+    def __init__(self, message: str, *, retry_after_s: float | None = None):
+        super().__init__(message, retryable=False, retry_after_s=retry_after_s)
 
 
 @dataclass(frozen=True)
@@ -59,6 +67,11 @@ def _raise_for_status(response: httpx.Response, provider: str) -> None:
         message = detail.get("message") if isinstance(detail, dict) else str(detail)
     except ValueError:
         message = response.text[:300]
+    retry_after_s = _retry_after(response)
+    if response.status_code == 429 and (
+        "per day" in (message or "").lower() or (retry_after_s or 0) > MAX_RETRY_WAIT_S
+    ):
+        raise QuotaExceededError(f"{provider}: {message}", retry_after_s=retry_after_s)
     hint = ""
     if response.status_code == 401:
         hint = " (revisa la clave de API en .env)"
@@ -67,7 +80,7 @@ def _raise_for_status(response: httpx.Response, provider: str) -> None:
     raise LLMError(
         f"{provider} respondió {response.status_code}: {message}{hint}",
         retryable=response.status_code in RETRYABLE_STATUS,
-        retry_after_s=_retry_after(response),
+        retry_after_s=retry_after_s,
     )
 
 
