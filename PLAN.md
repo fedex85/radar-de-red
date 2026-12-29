@@ -16,7 +16,9 @@ tests vale más que algo grande a medias.
 | Umbral de revisión | Configurable (`REVIEW_THRESHOLD`), **0,9** por defecto | Mientras no esté calibrada, la confianza del modelo está inflada: mejor ser estrictos |
 | Scheduler | APScheduler en un contenedor `worker` | Todo en el repo y menos piezas que n8n |
 | Bot | python-telegram-bot (fase 2) | |
-| Infra | Docker Compose | |
+| Infra | Docker Compose; perfil `demo` con `worker` y Caddy | Un solo comando y HTTPS automático |
+| Diseño | «Cianotipo»: azul de plano técnico sobre el mapa real | Elegido entre varias propuestas; un único movimiento (barrido de radar), que se apaga con `prefers-reduced-motion` |
+| Ubicación de proyectos | Centro del municipio, con la lista del IGN | Sin geocodificador externo; si es ambiguo, no se dibuja |
 
 ## Fases
 
@@ -50,7 +52,7 @@ tests vale más que algo grande a medias.
 5. **Proyectos y duplicados** — `projects` + `project_events` (un proyecto aparece en varios
    boletines a lo largo de su tramitación). Emparejamiento con rapidfuzz sobre nombre/promotor
    + misma provincia + MW parecidos (±10 %).
-6. **API y panel** — `/api/v1/nodes` (GeoJSON, filtro por bbox), `/api/v1/bulletins`,
+6. 🟡 **API y panel** (hecho, salvo la tabla de proyectos, que depende del paso 5) — `/api/v1/nodes` (GeoJSON, filtro por bbox), `/api/v1/bulletins`,
    `/api/v1/projects`. Panel: KPIs, mapa con clustering y escala accesible (verde/ámbar/rojo/gris
    con leyenda y texto, no solo color), fecha y fuente en cada punto, feed con badge de confianza,
    tabla de proyectos ordenable. Estados de carga, error y vacío. Etiqueta visible
@@ -72,6 +74,9 @@ tests vale más que algo grande a medias.
 
 ### Transversal
 README con capturas, despliegue de una demo y CI en verde en cada paso.
+
+- ✅ Worker programado y paquete de despliegue (Docker Compose + Caddy).
+- Pendiente: servidor y dominio para la demo pública, capturas en el README.
 
 ## Taxonomía (borrador)
 

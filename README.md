@@ -5,7 +5,8 @@
 Mapa de la capacidad disponible en la red eléctrica española y radar de proyectos detectados en
 boletines oficiales (BOE, BOPA, BOJA…), clasificados con IA.
 
-> Estado: **paso 4 de 6** (clasificación con IA). Ver [PLAN.md](PLAN.md) para el plan completo y las
+> Estado: scrapers, clasificación con IA, API, panel y actualización automática en marcha.
+> Siguiente: agrupar publicaciones por proyecto. Ver [PLAN.md](PLAN.md) para el plan completo y las
 > decisiones de diseño.
 
 ## Stack
@@ -98,6 +99,51 @@ Notas:
   `calibrated_confidence` se rellenará cuando haya revisiones suficientes para calibrarla.
 - Cambiar de modelo o de versión de prompt vuelve a clasificar todo (queda el histórico).
 
+## Worker: datos al día
+
+Un proceso aparte (APScheduler) descarga el BOE a las 8:30 y a las 12:30, clasifica lo nuevo y
+comprueba la capacidad de i-DE a las 9:15, hora de Madrid. También hace una pasada al arrancar.
+
+```sh
+uv run python -m app.worker --once   # una pasada completa y termina
+uv run python -m app.worker          # se queda en marcha
+```
+
+Notas:
+- Recupera los días del BOE que falten (`WORKER_LOOKBACK_DAYS`, 14 por defecto). La primera
+  pasada descarga dos semanas y gasta llamadas al LLM.
+- Un solo hilo: las tareas no se solapan. Si el BOE falla dos veces seguidas, espera a la
+  siguiente hora programada.
+- Sin clave de LLM, descarga igualmente y deja las publicaciones sin clasificar.
+
+## Panel
+
+- Cada anillo del mapa agrupa subestaciones y reparte su contorno entre los niveles de
+  capacidad. Se distinguen también por forma y texto, no solo por color.
+- Los rombos son proyectos del BOE situados en el **centro del municipio** que extrajo la IA. Si
+  el municipio es ambiguo o no se reconoce, el proyecto no se dibuja.
+
+## Desplegar la demo
+
+Un servidor con Docker, los puertos 80 y 443 abiertos y un dominio que apunte a su IP:
+
+```sh
+git clone https://github.com/fedex85/radar-de-red.git && cd radar-de-red
+cp .env.example .env     # clave de base de datos, claves de Groq y las variables de abajo
+docker compose --profile demo up -d --build
+```
+
+```sh
+APP_ENV=production
+SITE_ADDRESS=radar.ejemplo.es
+WEB_HTTP_PORT=80
+WEB_HTTPS_PORT=443
+```
+
+Caddy sirve el panel, reenvía `/api` y `/health` al backend y gestiona el certificado HTTPS. La
+base de datos y el backend solo escuchan en el propio servidor. Para probarlo en local basta el
+último comando con los valores por defecto: <http://localhost:8080>.
+
 ## Tests y calidad
 
 ```sh
@@ -118,8 +164,16 @@ npm run lint && npm run test:unit && npm run build
 ## Estructura
 
 ```
-backend/    API FastAPI, migraciones Alembic y (próximamente) scrapers y clasificación
-frontend/   Panel en Vue 3
+backend/    API FastAPI, migraciones Alembic, scrapers, clasificación y worker
+frontend/   Panel en Vue 3 (y Caddy para servirlo en la demo)
 PLAN.md     Plan por fases, decisiones y riesgos
 CLAUDE.md   Reglas para agentes de IA que trabajen en el repo
 ```
+
+## Fuentes y atribuciones
+
+- Boletines: Agencia Estatal Boletín Oficial del Estado (datos abiertos).
+- Capacidad de red: i-DE Redes Eléctricas Inteligentes.
+- Límites administrativos y municipios: © Instituto Geográfico Nacional, CC-BY 4.0, a través de
+  [es-atlas](https://github.com/martgnz/es-atlas).
+- Mapa base: OpenFreeMap © OpenMapTiles, datos de OpenStreetMap.
