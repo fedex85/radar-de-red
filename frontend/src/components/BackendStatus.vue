@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
-import { fetchHealth, type HealthResponse } from '@/api/health'
+import { fetchHealth } from '@/api/health'
+import type { HealthResponse } from '@/api/types'
 
 type State =
   | { kind: 'loading' }

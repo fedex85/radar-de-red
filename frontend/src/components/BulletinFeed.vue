@@ -85,7 +85,7 @@ function promoter(item: Bulletin): string | null {
           </details>
         </template>
         <p v-else class="unclassified" data-test="unclassified">
-          {{ item.classification ? 'La clasificación falló; se reintentará.' : 'Sin clasificar todavía.' }}
+          {{ item.classification ? 'No se pudo clasificar.' : 'Sin clasificar todavía.' }}
         </p>
       </li>
     </ol>

@@ -1,14 +1,4 @@
-// Tipos escritos a mano de momento; en el paso 6 se generarán desde el OpenAPI del backend.
-export interface DatabaseStatus {
-  ok: boolean
-  postgis_version: string | null
-}
-
-export interface HealthResponse {
-  status: 'ok' | 'degraded'
-  version: string
-  database: DatabaseStatus
-}
+import type { HealthResponse } from './types'
 
 const TIMEOUT_MS = 5000
 

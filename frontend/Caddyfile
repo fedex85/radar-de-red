@@ -9,6 +9,8 @@
 		# OpenFreeMap sirve el mapa base. MapLibre crea su worker desde un blob y ajusta estilos en
 		# línea; los scripts, en cambio, solo pueden salir de este sitio.
 		Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob: https://tiles.openfreemap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		# Los navegadores lo ignoran sin HTTPS, así que no afecta al uso en local.
+		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "geolocation=(), camera=(), microphone=()"

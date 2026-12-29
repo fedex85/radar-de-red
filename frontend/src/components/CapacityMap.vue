@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   type GeoJSONSource,
-  type GeoJSONSourceSpecification,
   type LngLatBoundsLike,
   Map as MapLibreMap,
   type MapGeoJSONFeature,
@@ -15,17 +14,18 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import type { Project, SubstationCollection, SubstationProperties } from '@/api/types'
-import { formatDate, formatNumber } from '@/format'
-import { CATEGORY_LABELS, LEVELS } from '@/labels'
-import { BLUEPRINT, LEVEL_COLORS, loadBlueprintStyle } from '@/map/blueprint'
+import { formatNumber } from '@/format'
+import { LEVELS } from '@/labels'
+import { loadBlueprintStyle } from '@/map/blueprint'
 import { clusterElement, LEVEL_ORDER, type LevelCounts, pulseDelay, sweepAngle } from '@/map/cluster'
-import { groupByPlace, type ProjectPlace } from '@/map/projects'
+import { addBoundaries, addSubstations, type GeoJSONData } from '@/map/layers'
+import { placePopup, substationPopup } from '@/map/popups'
+import { groupByPlace } from '@/map/projects'
 
 import MapLegend from './MapLegend.vue'
 
 setWorkerUrl(workerUrl)
 
-type GeoJSONData = GeoJSONSourceSpecification['data']
 type View = 'peninsula' | 'canarias'
 
 const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL ?? 'https://tiles.openfreemap.org/styles/positron'
@@ -64,7 +64,7 @@ const props = withDefaults(
   defineProps<{ data: SubstationCollection; projects?: Project[]; focus?: number | null }>(),
   { projects: () => [], focus: null },
 )
-const emit = defineEmits<{ select: [id: number]; projects: [ids: number[]] }>()
+const emit = defineEmits<{ projects: [ids: number[]] }>()
 
 const container = ref<HTMLDivElement | null>(null)
 const sweep = ref<HTMLDivElement | null>(null)
@@ -92,73 +92,6 @@ const summary = computed(() => {
   const parts = LEVELS.map((item) => `${counts.value[item.level]} con capacidad ${item.label.toLowerCase()}`)
   return `Mapa de ${props.data.features.length} subestaciones: ${parts.join(', ')}.`
 })
-
-function popupContent(p: SubstationProperties): HTMLElement {
-  // Construido con nodos de texto, nunca con innerHTML: los datos vienen de fuentes externas.
-  const root = document.createElement('div')
-  root.className = 'popup'
-  const add = (tag: string, text: string, className?: string): HTMLElement => {
-    const element = document.createElement(tag)
-    element.textContent = text
-    if (className) element.className = className
-    root.append(element)
-    return element
-  }
-  add('strong', [p.municipality, p.province].filter(Boolean).join(', ') || `Subestación ${p.code}`)
-  const level = LEVELS.find((item) => item.level === p.level)
-  let capacity = 'Sin dato de capacidad'
-  if (p.max_available_mw === 0) capacity = 'Sin capacidad disponible en ninguno de sus puntos'
-  else if (p.max_available_mw !== null) {
-    const levelText = level ? ` (capacidad ${level.label.toLowerCase()})` : ''
-    capacity = `${formatNumber(p.max_available_mw)} MW disponibles en su mejor punto${levelText}`
-  }
-  add('p', capacity)
-  const points = p.nodes === 1 ? '1 punto de conexión' : `${p.nodes} puntos de conexión`
-  add('p', `${points} en la subestación ${p.code} (${p.operator_code})`, 'muted')
-  if (p.regulatory_reserved) add('p', 'Parte de la capacidad está reservada para concursos.', 'muted')
-  if (p.published_on) {
-    const source = add('p', `Dato publicado el ${formatDate(p.published_on)}. `, 'muted')
-    if (p.source_url) {
-      const link = document.createElement('a')
-      link.href = p.source_url
-      link.target = '_blank'
-      link.rel = 'noopener noreferrer'
-      link.textContent = 'Fuente'
-      source.append(link)
-    }
-  }
-  if (p.is_sample) add('p', 'Datos de ejemplo', 'sample-tag')
-  add('p', 'Orientativo: cada solicitud requiere un estudio individual del gestor.', 'muted small')
-  return root
-}
-
-function placeContent(place: ProjectPlace): HTMLElement {
-  const root = document.createElement('div')
-  root.className = 'popup'
-  const heading = document.createElement('strong')
-  heading.textContent = [place.municipality, place.province].filter(Boolean).join(', ')
-  root.append(heading)
-  for (const project of place.projects) {
-    const paragraph = document.createElement('p')
-    const power = project.capacity_mw === null ? '' : `, ${formatNumber(project.capacity_mw)} MW`
-    paragraph.append(`${project.name}${power}. `)
-    const latest = project.events[0]
-    if (latest) {
-      const link = document.createElement('a')
-      link.href = latest.url
-      link.target = '_blank'
-      link.rel = 'noopener noreferrer'
-      link.textContent = `${CATEGORY_LABELS[latest.category] ?? latest.category}, ${formatDate(latest.published_on)}`
-      paragraph.append(link)
-    }
-    root.append(paragraph)
-  }
-  const note = document.createElement('p')
-  note.className = 'muted small'
-  note.textContent = 'Ubicación aproximada: centro del municipio que cita el anuncio.'
-  root.append(note)
-  return root
-}
 
 function openPopup(at: [number, number], content: HTMLElement): void {
   if (!map) return
@@ -191,7 +124,7 @@ function updateProjectMarkers(): void {
     }
     button.addEventListener('click', (event) => {
       event.stopPropagation()
-      openPopup(place.coordinates, placeContent(place))
+      openPopup(place.coordinates, placePopup(place))
       emit('projects', place.projects.map((project) => project.id))
     })
     projectMarkers.push(new Marker({ element: button }).setLngLat(place.coordinates).addTo(map))
@@ -265,111 +198,6 @@ function show(view: View): void {
   map?.fitBounds(VIEWS[view].bounds, { padding: 16, animate: !reducedMotion() })
 }
 
-/** Límites oficiales: relleno de España bajo el mar, provincias y costa que se dibuja al cargar. */
-function addBoundaries(target: MapLibreMap): void {
-  target.addSource('spain', {
-    type: 'geojson',
-    data: `${import.meta.env.BASE_URL}geo/espana.json`,
-    lineMetrics: true,
-    attribution: 'Límites: © IGN España',
-  })
-  const first = target.getStyle().layers.find((layer) => layer.type !== 'background')?.id
-  target.addLayer(
-    {
-      id: 'spain-land',
-      type: 'fill',
-      source: 'spain',
-      filter: ['==', ['get', 'kind'], 'land'],
-      paint: { 'fill-color': BLUEPRINT.spain },
-    },
-    first,
-  )
-  // Los límites van por debajo de los nombres, para que no los tachen.
-  const labels = target.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
-  // La geometría está simplificada: al acercarse manda el detalle del mapa base.
-  const fadeOut = (value: number) =>
-    ['interpolate', ['linear'], ['zoom'], 7, value, 9, 0] as unknown as number
-  target.addLayer({
-    id: 'spain-provinces',
-    type: 'line',
-    source: 'spain',
-    filter: ['==', ['get', 'kind'], 'provinces'],
-    paint: {
-      'line-color': BLUEPRINT.province,
-      'line-width': 0.8,
-      'line-dasharray': [4, 3],
-      'line-opacity': fadeOut(1),
-    },
-  }, labels)
-  target.addLayer({
-    id: 'spain-coast',
-    type: 'line',
-    source: 'spain',
-    filter: ['in', ['get', 'kind'], ['literal', ['mainland', 'islands']]],
-    layout: { 'line-join': 'round' },
-    paint: { 'line-color': BLUEPRINT.line, 'line-width': 1.3, 'line-opacity': fadeOut(0.95) },
-  }, labels)
-  if (!reducedMotion()) drawCoast(target)
-}
-
-function drawCoast(target: MapLibreMap): void {
-  const duration = 1600
-  let start: number | null = null
-  const step = (now: number): void => {
-    if (disposed) return
-    start ??= now
-    const t = Math.min((now - start) / duration, 1)
-    const progress = 1 - (1 - t) ** 3
-    if (t >= 1) {
-      target.setPaintProperty('spain-coast', 'line-gradient', undefined)
-      return
-    }
-    target.setPaintProperty('spain-coast', 'line-gradient', [
-      'step',
-      ['line-progress'],
-      BLUEPRINT.line,
-      Math.max(progress, 0.001),
-      'rgba(255, 255, 255, 0)',
-    ])
-    requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
-}
-
-function addSubstations(target: MapLibreMap): void {
-  target.addSource('substations', {
-    type: 'geojson',
-    data: props.data as unknown as GeoJSONData,
-    cluster: true,
-    // Se agrupa por zoom entero: en pantalla equivale a entre 24 y 48 px.
-    clusterRadius: 24,
-    clusterMaxZoom: 8,
-    // Recuento por nivel dentro de cada grupo, para dibujar el anillo.
-    clusterProperties: Object.fromEntries(
-      LEVEL_ORDER.map((level) => [level, ['+', ['case', ['==', ['get', 'level'], level], 1, 0]]]),
-    ),
-  })
-  // Color y forma: alta y media rellenas, agotada como anillo hueco, sin dato pequeña y gris.
-  target.addLayer({
-    id: 'substations',
-    type: 'circle',
-    source: 'substations',
-    filter: ['!', ['has', 'point_count']],
-    paint: {
-      'circle-color': [
-        'match', ['get', 'level'],
-        'high', LEVEL_COLORS.high,
-        'medium', LEVEL_COLORS.medium,
-        'exhausted', '#0d2a49',
-        LEVEL_COLORS.unknown,
-      ],
-      'circle-radius': ['match', ['get', 'level'], 'unknown', 3.5, 'exhausted', 4, 6],
-      'circle-stroke-color': ['match', ['get', 'level'], 'exhausted', LEVEL_COLORS.exhausted, '#0a2340'],
-      'circle-stroke-width': ['match', ['get', 'level'], 'exhausted', 2.2, 1.5],
-    },
-  })
-}
-
 async function createMap(): Promise<void> {
   const { style, degraded } = await loadBlueprintStyle(STYLE_URL)
   if (disposed || !container.value) return
@@ -400,8 +228,8 @@ async function createMap(): Promise<void> {
   toggleLabels()
 
   instance.on('load', () => {
-    addBoundaries(instance)
-    addSubstations(instance)
+    addBoundaries(instance, !reducedMotion())
+    addSubstations(instance, props.data)
     updateProjectMarkers()
 
     // En cada fotograma, solo con las teselas ya cargadas: si se actualiza al acabar el
@@ -413,8 +241,7 @@ async function createMap(): Promise<void> {
       const feature = event.features?.[0] as MapGeoJSONFeature | undefined
       if (!feature || feature.geometry.type !== 'Point') return
       const properties = feature.properties as unknown as SubstationProperties
-      openPopup(feature.geometry.coordinates as [number, number], popupContent(properties))
-      emit('select', properties.id)
+      openPopup(feature.geometry.coordinates as [number, number], substationPopup(properties))
     })
     instance.on('mouseenter', 'substations', () => (instance.getCanvas().style.cursor = 'pointer'))
     instance.on('mouseleave', 'substations', () => (instance.getCanvas().style.cursor = ''))
@@ -430,7 +257,7 @@ watch(
     const place = places.value.find((item) => item.projects.some((project) => project.id === id))
     if (!place || !map) return
     map.flyTo({ center: place.coordinates, zoom: 8.5, animate: !reducedMotion() })
-    openPopup(place.coordinates, placeContent(place))
+    openPopup(place.coordinates, placePopup(place))
   },
 )
 
@@ -694,8 +521,7 @@ onBeforeUnmount(() => {
   filter: invert(1);
 }
 
-:deep(.far .project-label),
-.far :deep(.project-label) {
+:deep(.far .project-label) {
   display: none;
 }
 
