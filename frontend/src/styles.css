@@ -1,0 +1,102 @@
+:root {
+  --paper: #edf1f3;
+  --surface: #f8fafb;
+  --ink: #15233b;
+  --ink-soft: #4a5a6e;
+  --rule: #c3ced7;
+  --high: #0e7c66;
+  --medium: #d9952b;
+  --exhausted: #b42318;
+  --unknown: #8995a1;
+  --focus: #1f5fbf;
+
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--ink-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.state {
+  color: var(--ink-soft);
+  padding: 1rem 0;
+}
+
+.state--error {
+  color: var(--exhausted);
+}
+
+.state button {
+  margin-left: 0.5rem;
+}
+
+.sample-tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  border: 1px dashed var(--ink-soft);
+  border-radius: 3px;
+  padding: 0 0.35rem;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

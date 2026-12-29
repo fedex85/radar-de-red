@@ -14,7 +14,7 @@ const TIMEOUT_MS = 5000
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
-  const response = await fetch('/api/health', {
+  const response = await fetch('/health', {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   // 503 también trae cuerpo: es la API diciendo que la base de datos no responde.
