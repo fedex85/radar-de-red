@@ -14,9 +14,9 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import type { Bulletin, SubstationCollection, SubstationProperties } from '@/api/types'
+import type { Project, SubstationCollection, SubstationProperties } from '@/api/types'
 import { formatDate, formatNumber } from '@/format'
-import { LEVELS } from '@/labels'
+import { CATEGORY_LABELS, LEVELS } from '@/labels'
 import { BLUEPRINT, LEVEL_COLORS, loadBlueprintStyle } from '@/map/blueprint'
 import { clusterElement, LEVEL_ORDER, type LevelCounts, pulseDelay, sweepAngle } from '@/map/cluster'
 import { groupByPlace, type ProjectPlace } from '@/map/projects'
@@ -61,16 +61,16 @@ const LOCALE = {
 }
 
 const props = withDefaults(
-  defineProps<{ data: SubstationCollection; bulletins?: Bulletin[]; focus?: number | null }>(),
-  { bulletins: () => [], focus: null },
+  defineProps<{ data: SubstationCollection; projects?: Project[]; focus?: number | null }>(),
+  { projects: () => [], focus: null },
 )
-const emit = defineEmits<{ select: [id: number] }>()
+const emit = defineEmits<{ select: [id: number]; projects: [ids: number[]] }>()
 
 const container = ref<HTMLDivElement | null>(null)
 const sweep = ref<HTMLDivElement | null>(null)
 const mapError = ref<string | null>(null)
 const coordinates = ref('')
-const places = computed(() => groupByPlace(props.bulletins))
+const places = computed(() => groupByPlace(props.projects))
 let map: MapLibreMap | null = null
 let disposed = false
 let popup: Popup | null = null
@@ -136,16 +136,21 @@ function placeContent(place: ProjectPlace): HTMLElement {
   const root = document.createElement('div')
   root.className = 'popup'
   const heading = document.createElement('strong')
-  heading.textContent = `${place.municipality}, ${place.province}`
+  heading.textContent = [place.municipality, place.province].filter(Boolean).join(', ')
   root.append(heading)
-  for (const bulletin of place.bulletins) {
+  for (const project of place.projects) {
     const paragraph = document.createElement('p')
-    const link = document.createElement('a')
-    link.href = bulletin.url
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    link.textContent = bulletin.classification?.summary ?? bulletin.title
-    paragraph.append(link)
+    const power = project.capacity_mw === null ? '' : `, ${formatNumber(project.capacity_mw)} MW`
+    paragraph.append(`${project.name}${power}. `)
+    const latest = project.events[0]
+    if (latest) {
+      const link = document.createElement('a')
+      link.href = latest.url
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = `${CATEGORY_LABELS[latest.category] ?? latest.category}, ${formatDate(latest.published_on)}`
+      paragraph.append(link)
+    }
     root.append(paragraph)
   }
   const note = document.createElement('p')
@@ -169,7 +174,11 @@ function updateProjectMarkers(): void {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'project'
-    const label = place.megawatts === null ? '' : `${formatNumber(place.megawatts)} MW`
+    const [only] = place.projects
+    let label = `${place.projects.length} proyectos`
+    if (place.projects.length === 1) {
+      label = only!.capacity_mw === null ? '' : `${formatNumber(only!.capacity_mw)} MW`
+    }
     button.setAttribute('aria-label', `Proyecto del BOE en ${place.municipality}${label ? `, ${label}` : ''}`)
     const diamond = document.createElement('span')
     diamond.className = 'project-mark'
@@ -183,6 +192,7 @@ function updateProjectMarkers(): void {
     button.addEventListener('click', (event) => {
       event.stopPropagation()
       openPopup(place.coordinates, placeContent(place))
+      emit('projects', place.projects.map((project) => project.id))
     })
     projectMarkers.push(new Marker({ element: button }).setLngLat(place.coordinates).addTo(map))
   }
@@ -269,6 +279,8 @@ function addBoundaries(target: MapLibreMap): void {
     },
     first,
   )
+  // Los límites van por debajo de los nombres, para que no los tachen.
+  const labels = target.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
   // La geometría está simplificada: al acercarse manda el detalle del mapa base.
   const fadeOut = (value: number) =>
     ['interpolate', ['linear'], ['zoom'], 7, value, 9, 0] as unknown as number
@@ -283,7 +295,7 @@ function addBoundaries(target: MapLibreMap): void {
       'line-dasharray': [4, 3],
       'line-opacity': fadeOut(1),
     },
-  })
+  }, labels)
   target.addLayer({
     id: 'spain-coast',
     type: 'line',
@@ -291,7 +303,7 @@ function addBoundaries(target: MapLibreMap): void {
     filter: ['in', ['get', 'kind'], ['literal', ['mainland', 'islands']]],
     layout: { 'line-join': 'round' },
     paint: { 'line-color': BLUEPRINT.line, 'line-width': 1.3, 'line-opacity': fadeOut(0.95) },
-  })
+  }, labels)
   if (!reducedMotion()) drawCoast(target)
 }
 
@@ -408,7 +420,7 @@ watch(places, updateProjectMarkers)
 watch(
   () => props.focus,
   (id) => {
-    const place = places.value.find((item) => item.bulletins.some((bulletin) => bulletin.id === id))
+    const place = places.value.find((item) => item.projects.some((project) => project.id === id))
     if (!place || !map) return
     map.flyTo({ center: place.coordinates, zoom: 8.5, animate: !reducedMotion() })
     openPopup(place.coordinates, placeContent(place))

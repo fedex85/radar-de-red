@@ -1,7 +1,7 @@
 import type { StyleSpecification } from 'maplibre-gl'
 import { describe, expect, it } from 'vitest'
 
-import { bulletins } from '@/test/fixtures'
+import { projects } from '@/test/fixtures'
 
 import { BLUEPRINT, blueprintStyle } from '../blueprint'
 import { clusterElement, pulseDelay, SWEEP_MS, sweepAngle } from '../cluster'
@@ -58,12 +58,11 @@ describe('clusterElement', () => {
 })
 
 describe('groupByPlace', () => {
-  it('agrupa por municipio y no suma la potencia del mismo proyecto', () => {
-    const item = bulletins.items[0]!
-    const places = groupByPlace([item, { ...item, id: 99 }, bulletins.items[2]!])
+  it('reúne en una marca los proyectos del mismo municipio y omite los que no tienen ubicación', () => {
+    const places = groupByPlace(projects.items)
 
     expect(places).toHaveLength(1)
-    expect(places[0]!.bulletins).toHaveLength(2)
-    expect(places[0]!.megawatts).toBeCloseTo(358.875)
+    expect(places[0]!.municipality).toBe('Hinojosa del Valle')
+    expect(places[0]!.projects.map((project) => project.id)).toEqual([1, 3])
   })
 })

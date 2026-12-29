@@ -73,7 +73,7 @@ function promoter(item: Bulletin): string | null {
               :calibrated="item.classification.calibrated_confidence !== null"
               :threshold="threshold"
             />
-            <button v-if="item.location" type="button" class="locate" data-test="locate" @click="$emit('locate', item.id)">
+            <button v-if="item.location && item.project_id !== null" type="button" class="locate" data-test="locate" @click="$emit('locate', item.project_id)">
               Ver en el mapa
             </button>
           </div>

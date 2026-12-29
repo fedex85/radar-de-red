@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
 
-import type { BulletinPage, ScraperStatus as ScraperStatusData, Stats, SubstationCollection } from '@/api/types'
+import type { BulletinPage, ProjectPage, ScraperStatus as ScraperStatusData, Stats, SubstationCollection } from '@/api/types'
 import BackendStatus from '@/components/BackendStatus.vue'
 import BulletinFeed from '@/components/BulletinFeed.vue'
 import KpiStrip from '@/components/KpiStrip.vue'
+import ProjectTable from '@/components/ProjectTable.vue'
 import ScraperStatus from '@/components/ScraperStatus.vue'
 import { useApi } from '@/composables/useApi'
 import { formatDate } from '@/format'
@@ -15,16 +16,20 @@ const CapacityMap = defineAsyncComponent(() => import('@/components/CapacityMap.
 const stats = useApi<Stats>('/api/v1/stats')
 const substations = useApi<SubstationCollection>('/api/v1/substations')
 const bulletins = useApi<BulletinPage>('/api/v1/bulletins?limit=30')
+const projects = useApi<ProjectPage>('/api/v1/projects?limit=500')
 const scrapers = useApi<ScraperStatusData[]>('/api/v1/scrapers')
 
-const bulletinItems = computed(() =>
-  bulletins.state.value.kind === 'ready' ? bulletins.state.value.data.items : [],
+const projectItems = computed(() =>
+  projects.state.value.kind === 'ready' ? projects.state.value.data.items : [],
 )
+const selected = ref<number[]>([])
 const focus = ref<number | null>(null)
 const mapColumn = ref<HTMLElement | null>(null)
 
+/** Destaca un proyecto en el mapa y en la tabla. */
 async function showOnMap(id: number): Promise<void> {
-  focus.value = null // permite volver a pulsar la misma publicación
+  focus.value = null // permite volver a pulsar el mismo proyecto
+  selected.value = [id]
   await nextTick()
   focus.value = id
   mapColumn.value?.scrollIntoView({ block: 'nearest' })
@@ -67,8 +72,9 @@ const freshness = computed(() => {
         <CapacityMap
           v-if="substations.state.value.kind === 'ready'"
           :data="substations.state.value.data"
-          :bulletins="bulletinItems"
+          :projects="projectItems"
           :focus="focus"
+          @projects="selected = $event"
         />
         <div v-else class="map-placeholder">
           <p v-if="substations.state.value.kind === 'loading'" class="state">Cargando subestaciones…</p>
@@ -92,6 +98,13 @@ const freshness = computed(() => {
         @locate="showOnMap"
       />
     </main>
+
+    <ProjectTable
+      :state="projects.state.value"
+      :selected="selected"
+      @retry="projects.reload"
+      @locate="showOnMap"
+    />
 
     <footer class="system">
       <ScraperStatus :state="scrapers.state.value" @retry="scrapers.reload" />

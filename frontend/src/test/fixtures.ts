@@ -1,4 +1,4 @@
-import type { BulletinPage, ScraperStatus, Stats, SubstationCollection } from '@/api/types'
+import type { BulletinPage, ProjectPage, ScraperStatus, Stats, SubstationCollection } from '@/api/types'
 
 export const stats: Stats = {
   substations: 1312,
@@ -93,6 +93,7 @@ export const bulletins: BulletinPage = {
       title: 'Anuncio del Área de Industria y Energía de la Delegación del Gobierno en Extremadura…',
       url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42004',
       is_sample: false,
+      project_id: 1,
       classification,
       location: { municipality: 'Hinojosa del Valle', province: 'Badajoz', lon: -6.19, lat: 38.47 },
     },
@@ -106,6 +107,7 @@ export const bulletins: BulletinPage = {
       title: 'Anuncio del Área de Industria y Energía de la Delegación del Gobierno en Andalucía…',
       url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42035',
       is_sample: true,
+      project_id: 2,
       classification: { ...classification, model_confidence: 0.55, needs_review: true },
       location: null,
     },
@@ -119,8 +121,74 @@ export const bulletins: BulletinPage = {
       title: 'Resolución de 27 de noviembre de 2026, de la Secretaría de Estado de Energía…',
       url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26905',
       is_sample: false,
+      project_id: null,
       classification: null,
       location: null,
+    },
+  ],
+}
+
+const project = {
+  id: 1,
+  name: 'BAT Núñez de Balboa',
+  case_number: 'PFOT-031-ALM',
+  promoter: 'Proyecto Núñez de Balboa, S.L.',
+  technology: 'almacenamiento',
+  capacity_mw: 358.875,
+  municipality: 'Hinojosa del Valle',
+  province: 'Badajoz',
+  coordinates: [-6.19, 38.47] as [number, number],
+  stage: 'informacion_publica',
+  first_published_on: '2026-12-22',
+  last_published_on: '2026-12-22',
+  is_sample: false,
+}
+const event = {
+  bulletin_id: 1,
+  source: 'boe',
+  external_id: 'BOE-B-2026-42004',
+  published_on: '2026-12-22',
+  title: 'Anuncio del Área de Industria y Energía…',
+  url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-42004',
+  category: 'informacion_publica',
+  summary: 'Información pública del módulo de baterías.',
+  needs_review: false,
+  match_method: 'case_number' as const,
+}
+
+export const projects: ProjectPage = {
+  total: 3,
+  limit: 500,
+  offset: 0,
+  items: [
+    {
+      ...project,
+      events: [event, { ...event, bulletin_id: 9, published_on: '2026-01-10', match_method: 'new' }],
+    },
+    {
+      ...project,
+      id: 2,
+      name: 'Las Quinientas',
+      case_number: null,
+      promoter: null,
+      technology: 'fotovoltaica',
+      capacity_mw: 42.5,
+      municipality: null,
+      province: 'Cádiz',
+      coordinates: null,
+      last_published_on: '2026-12-20',
+      is_sample: true,
+      events: [{ ...event, bulletin_id: 2, match_method: 'new', needs_review: true }],
+    },
+    {
+      ...project,
+      id: 3,
+      name: 'Línea Drago',
+      technology: 'linea_subestacion',
+      capacity_mw: null,
+      stage: 'autorizacion_construccion',
+      last_published_on: '2026-12-23',
+      events: [{ ...event, bulletin_id: 3, match_method: 'new' }],
     },
   ],
 }

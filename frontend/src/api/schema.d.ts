@@ -81,6 +81,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Projects
+         * @description Proyectos con sus publicaciones, del último publicado al más antiguo.
+         */
+        get: operations["list_projects_api_v1_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats": {
         parameters: {
             query?: never;
@@ -148,6 +168,8 @@ export interface components {
             url: string;
             /** Is Sample */
             is_sample: boolean;
+            /** Project Id */
+            project_id: number | null;
             classification: components["schemas"]["ClassificationOut"] | null;
             /** @description Aproximada: centro del municipio que extrajo la IA */
             location: components["schemas"]["LocationOut"] | null;
@@ -303,6 +325,102 @@ export interface components {
                 number
             ];
         };
+        /** ProjectEventOut */
+        ProjectEventOut: {
+            /** Bulletin Id */
+            bulletin_id: number;
+            /** Source */
+            source: string;
+            /** External Id */
+            external_id: string;
+            /**
+             * Published On
+             * Format: date
+             */
+            published_on: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Category */
+            category: string;
+            /** Summary */
+            summary: string | null;
+            /** Needs Review */
+            needs_review: boolean;
+            /**
+             * Match Method
+             * @description Por qué se asignó a este proyecto
+             * @enum {string}
+             */
+            match_method: "new" | "case_number" | "name";
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Case Number
+             * @description Número de expediente
+             */
+            case_number: string | null;
+            /** Promoter */
+            promoter: string | null;
+            /** Technology */
+            technology: string | null;
+            /**
+             * Capacity Mw
+             * @description La última potencia publicada
+             */
+            capacity_mw: number | null;
+            /** Municipality */
+            municipality: string | null;
+            /** Province */
+            province: string | null;
+            /**
+             * Coordinates
+             * @description [longitud, latitud] aproximada: centro del municipio
+             */
+            coordinates: [
+                number,
+                number
+            ] | null;
+            /**
+             * Stage
+             * @description Categoría de la última publicación
+             */
+            stage: string;
+            /**
+             * First Published On
+             * Format: date
+             */
+            first_published_on: string;
+            /**
+             * Last Published On
+             * Format: date
+             */
+            last_published_on: string;
+            /** Is Sample */
+            is_sample: boolean;
+            /**
+             * Events
+             * @description De la más reciente a la más antigua
+             */
+            events: components["schemas"]["ProjectEventOut"][];
+        };
+        /** ProjectPage */
+        ProjectPage: {
+            /** Items */
+            items: components["schemas"]["ProjectOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** RunOut */
         RunOut: {
             /** Status */
@@ -441,6 +559,11 @@ export interface components {
             /** Is Sample */
             is_sample: boolean;
         };
+        /**
+         * Technology
+         * @enum {string}
+         */
+        Technology: "fotovoltaica" | "eolica" | "almacenamiento" | "hibrida" | "hidrogeno" | "linea_subestacion" | "otra";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -568,6 +691,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulletinPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_projects_api_v1_projects_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                technology?: components["schemas"]["Technology"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPage"];
                 };
             };
             /** @description Validation Error */

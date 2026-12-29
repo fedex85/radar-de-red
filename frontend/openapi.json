@@ -220,6 +220,79 @@
         }
       }
     },
+    "/api/v1/projects": {
+      "get": {
+        "tags": [
+          "proyectos"
+        ],
+        "summary": "List Projects",
+        "description": "Proyectos con sus publicaciones, del último publicado al más antiguo.",
+        "operationId": "list_projects_api_v1_projects_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "technology",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Technology"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Technology"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stats": {
       "get": {
         "tags": [
@@ -310,6 +383,17 @@
             "type": "boolean",
             "title": "Is Sample"
           },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
           "classification": {
             "anyOf": [
               {
@@ -343,6 +427,7 @@
           "title",
           "url",
           "is_sample",
+          "project_id",
           "classification",
           "location"
         ],
@@ -777,6 +862,256 @@
         ],
         "title": "PointGeometry"
       },
+      "ProjectEventOut": {
+        "properties": {
+          "bulletin_id": {
+            "type": "integer",
+            "title": "Bulletin Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "published_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Published On"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review"
+          },
+          "match_method": {
+            "type": "string",
+            "enum": [
+              "new",
+              "case_number",
+              "name"
+            ],
+            "title": "Match Method",
+            "description": "Por qué se asignó a este proyecto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bulletin_id",
+          "source",
+          "external_id",
+          "published_on",
+          "title",
+          "url",
+          "category",
+          "summary",
+          "needs_review",
+          "match_method"
+        ],
+        "title": "ProjectEventOut"
+      },
+      "ProjectOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "case_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Number",
+            "description": "Número de expediente"
+          },
+          "promoter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoter"
+          },
+          "technology": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technology"
+          },
+          "capacity_mw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Mw",
+            "description": "La última potencia publicada"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          },
+          "coordinates": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinates",
+            "description": "[longitud, latitud] aproximada: centro del municipio"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage",
+            "description": "Categoría de la última publicación"
+          },
+          "first_published_on": {
+            "type": "string",
+            "format": "date",
+            "title": "First Published On"
+          },
+          "last_published_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Published On"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "De la más reciente a la más antigua"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "case_number",
+          "promoter",
+          "technology",
+          "capacity_mw",
+          "municipality",
+          "province",
+          "coordinates",
+          "stage",
+          "first_published_on",
+          "last_published_on",
+          "is_sample",
+          "events"
+        ],
+        "title": "ProjectOut"
+      },
+      "ProjectPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "ProjectPage"
+      },
       "RunOut": {
         "properties": {
           "status": {
@@ -1184,6 +1519,19 @@
           "is_sample"
         ],
         "title": "SubstationProperties"
+      },
+      "Technology": {
+        "type": "string",
+        "enum": [
+          "fotovoltaica",
+          "eolica",
+          "almacenamiento",
+          "hibrida",
+          "hidrogeno",
+          "linea_subestacion",
+          "otra"
+        ],
+        "title": "Technology"
       },
       "ValidationError": {
         "properties": {
