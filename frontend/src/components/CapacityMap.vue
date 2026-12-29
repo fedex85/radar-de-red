@@ -235,6 +235,11 @@ function setData(): void {
   map?.getSource<GeoJSONSource>('substations')?.setData(props.data as unknown as Exclude<GeoJSONData, string>)
 }
 
+/** Con el mapa muy alejado (móvil) las potencias se pisan: quedan los rombos y su detalle. */
+function toggleLabels(): void {
+  map?.getContainer().classList.toggle('far', map.getZoom() < 5)
+}
+
 /** El barrido gira alrededor de Madrid y se apaga al acercarse, donde solo estorbaría. */
 function placeSweep(): void {
   if (!map || !sweep.value) return
@@ -389,8 +394,10 @@ async function createMap(): Promise<void> {
   instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
   instance.on('mousemove', (event) => showCoordinates(event.lngLat.lng, event.lngLat.lat))
   instance.on('move', placeSweep)
+  instance.on('zoom', toggleLabels)
   instance.on('resize', placeSweep)
   placeSweep()
+  toggleLabels()
 
   instance.on('load', () => {
     addBoundaries(instance)
@@ -685,6 +692,11 @@ onBeforeUnmount(() => {
 
 :deep(.maplibregl-ctrl-group .maplibregl-ctrl-icon) {
   filter: invert(1);
+}
+
+:deep(.far .project-label),
+.far :deep(.project-label) {
+  display: none;
 }
 
 :deep(.maplibregl-ctrl-attrib) {
