@@ -319,6 +319,17 @@
                 "type": "null"
               }
             ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Aproximada: centro del municipio que extrajo la IA"
           }
         },
         "type": "object",
@@ -332,7 +343,8 @@
           "title",
           "url",
           "is_sample",
-          "classification"
+          "classification",
+          "location"
         ],
         "title": "BulletinOut"
       },
@@ -614,6 +626,34 @@
           "database"
         ],
         "title": "HealthResponse"
+      },
+      "LocationOut": {
+        "properties": {
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "province": {
+            "type": "string",
+            "title": "Province"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "municipality",
+          "province",
+          "lon",
+          "lat"
+        ],
+        "title": "LocationOut"
       },
       "NodeDetail": {
         "properties": {

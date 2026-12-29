@@ -81,6 +81,13 @@ class ClassificationOut(BaseModel):
     created_at: datetime
 
 
+class LocationOut(BaseModel):
+    municipality: str
+    province: str
+    lon: float
+    lat: float
+
+
 class BulletinOut(BaseModel):
     id: int
     source: str
@@ -92,6 +99,9 @@ class BulletinOut(BaseModel):
     url: str
     is_sample: bool
     classification: ClassificationOut | None
+    location: LocationOut | None = Field(
+        description="Aproximada: centro del municipio que extrajo la IA"
+    )
 
 
 class BulletinPage(BaseModel):

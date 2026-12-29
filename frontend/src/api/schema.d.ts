@@ -149,6 +149,8 @@ export interface components {
             /** Is Sample */
             is_sample: boolean;
             classification: components["schemas"]["ClassificationOut"] | null;
+            /** @description Aproximada: centro del municipio que extrajo la IA */
+            location: components["schemas"]["LocationOut"] | null;
         };
         /** BulletinPage */
         BulletinPage: {
@@ -248,6 +250,17 @@ export interface components {
             /** Version */
             version: string;
             database: components["schemas"]["DatabaseStatus"];
+        };
+        /** LocationOut */
+        LocationOut: {
+            /** Municipality */
+            municipality: string;
+            /** Province */
+            province: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
         };
         /** NodeDetail */
         NodeDetail: {

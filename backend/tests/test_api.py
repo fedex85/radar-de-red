@@ -161,3 +161,11 @@ def test_large_responses_are_gzipped(client: TestClient) -> None:
     response = client.get("/api/v1/substations", headers={"Accept-Encoding": "gzip"})
 
     assert response.headers["content-encoding"] == "gzip"
+
+
+@pytest.mark.usefixtures("loaded")
+def test_bulletins_include_approximate_location(client: TestClient) -> None:
+    location = client.get("/api/v1/bulletins").json()["items"][0]["location"]
+
+    assert location["municipality"] == "Hinojosa del Valle"
+    assert location["province"] == "Badajoz"

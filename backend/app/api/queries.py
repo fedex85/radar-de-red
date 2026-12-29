@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api import schemas
 from app.capacity_levels import capacity_level
+from app.geo import locate_entities
 from app.models import (
     Bulletin,
     CapacityKind,
@@ -198,6 +199,7 @@ def bulletins(
     for row in rows:
         bulletin: Bulletin = row.Bulletin
         classification = None
+        place = locate_entities(row.entities)
         if row.status is not None:
             classification = schemas.ClassificationOut(
                 status=row.status,
@@ -225,6 +227,14 @@ def bulletins(
                 url=bulletin.url,
                 is_sample=bulletin.is_sample,
                 classification=classification,
+                location=schemas.LocationOut(
+                    municipality=place.municipality,
+                    province=place.province,
+                    lon=place.lon,
+                    lat=place.lat,
+                )
+                if place
+                else None,
             )
         )
     return schemas.BulletinPage(items=items, total=total, limit=limit, offset=offset)
