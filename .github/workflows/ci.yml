@@ -60,11 +60,16 @@ jobs:
       POSTGRES_PASSWORD: solo-para-ci
     steps:
       - uses: actions/checkout@v4
+      - run: cp .env.example .env # igual que quien sigue el README
       - run: docker compose --profile demo build
       - run: docker compose up -d --wait --wait-timeout 180 db backend web
       - run: curl -fsS http://localhost:8080/health
       - run: curl -fsS http://localhost:8080/api/v1/stats
       - run: curl -fsS http://localhost:8080/ | grep 'id="app"'
       - run: docker compose run --rm worker python -m app.worker --help
+      - run: >-
+          docker compose run --rm worker python -c
+          "from app.config import get_settings; s = get_settings();
+          assert not s.groq_api_key.get_secret_value() and not s.digest_enabled"
       - if: failure()
         run: docker compose logs

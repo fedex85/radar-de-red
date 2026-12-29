@@ -21,3 +21,23 @@ def test_reads_env_file_regardless_of_working_directory(
     settings = Settings(_env_file=(env_file,))
 
     assert settings.database_url.endswith("@localhost:55432/radar")
+
+
+def test_env_example_is_valid_and_has_optional_features_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Quien copie el ejemplo tal cual debe poder arrancar, sin IA ni correo."""
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
+    example = PROJECT_DIR / ".env.example"
+    settings = Settings(_env_file=example)
+
+    assert settings.groq_api_key is not None
+    assert settings.groq_api_key.get_secret_value() == ""
+    assert not settings.groq_model
+    assert not settings.digest_enabled
+    assert settings.digest_technology_set == frozenset()
+    assert settings.smtp_security == "starttls"
+    # python-dotenv descarta los comentarios al final de la línea, pero Docker Compose no siempre.
+    lines = example.read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if not line.startswith("#") and " #" in line] == []
