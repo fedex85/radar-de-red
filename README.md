@@ -1,159 +1,214 @@
 # Radar de Red
 
+**Español** · [English](README.en.md)
+
 [![CI](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml/badge.svg)](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml)
 
-Mapa de la capacidad disponible en la red eléctrica española y radar de proyectos detectados en
-boletines oficiales (BOE, BOPA, BOJA…), clasificados con IA.
+Radar de Red responde a dos preguntas sobre la red eléctrica española:
 
-> Estado: scrapers, clasificación con IA, proyectos, API, panel y actualización automática en
-> marcha. Ver [PLAN.md](PLAN.md) para el plan completo y las
-> decisiones de diseño.
+1. **¿Dónde queda capacidad** para conectar una planta nueva?
+2. **¿Qué proyectos de energía se están tramitando**, y en qué fase están?
 
-## Stack
+La información es pública, pero está repartida entre los ficheros de las distribuidoras y cientos
+de anuncios diarios en boletines oficiales. La aplicación la descarga cada día, clasifica los
+anuncios con IA, los agrupa por proyecto y lo muestra todo en un mapa.
 
-FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 + PostGIS · Vue 3 + TypeScript + Vite ·
-MapLibre GL · Docker Compose.
+![Panel de Radar de Red con indicadores, mapa de capacidad y boletines](docs/img/panel.jpg)
 
-## Arrancar en local
+*Datos reales del 29 de diciembre de 2026.*
 
-Requisitos: Docker Desktop, Node 22+ y [uv](https://docs.astral.sh/uv/) (para el backend fuera
-de Docker).
+## Contenido
 
-```sh
-cp .env.example .env          # en PowerShell: Copy-Item .env.example .env
-docker compose up --build     # base de datos + API en http://localhost:8000
+- [Qué se ve en el panel](#qué-se-ve-en-el-panel)
+- [Cómo funciona](#cómo-funciona)
+- [Decisiones que merece la pena explicar](#decisiones-que-merece-la-pena-explicar)
+- [Tecnologías](#tecnologías)
+- [Ponerlo en marcha](#ponerlo-en-marcha)
+- [Desplegar la demo](#desplegar-la-demo)
+- [Tests y calidad](#tests-y-calidad)
+- [Limitaciones y mejoras](#limitaciones-y-mejoras)
+- [Fuentes y atribuciones](#fuentes-y-atribuciones)
+
+## Qué se ve en el panel
+
+### El mapa
+
+![Detalle del mapa con siete elementos numerados](docs/img/mapa-explicado.jpg)
+
+1. **Anillo:** varias subestaciones cercanas. El número dice cuántas y el contorno, qué parte tiene
+   capacidad alta, media o agotada. Al pulsarlo, el mapa se acerca.
+2. **Punto verde relleno:** subestación con 10 MW o más disponibles en su mejor punto de conexión.
+3. **Círculo rojo hueco:** subestación sin capacidad. Cambian el color y la forma, para que se
+   distinga también con daltonismo.
+4. **Rombo:** proyecto en tramitación, con su potencia.
+5. **Detalle:** datos del proyecto y enlace al anuncio oficial.
+6. **Aviso:** la capacidad publicada es orientativa; cada solicitud requiere un estudio del gestor.
+7. **Enlace con la tabla:** el proyecto elegido en el mapa se destaca en la tabla, y al revés.
+
+### Los proyectos
+
+![Tabla de proyectos con tecnología, potencia, ubicación y último trámite](docs/img/proyectos.jpg)
+
+Un proyecto aparece en varios anuncios durante su tramitación. La tabla los reúne en una sola fila,
+con el último trámite y el historial. Se puede ordenar, filtrar por tecnología y buscar por nombre,
+promotor, provincia o expediente.
+
+### En el móvil
+
+<img src="docs/img/movil.jpg" alt="Mapa de Radar de Red en un móvil" width="300">
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    BOE["BOE<br/>API de datos abiertos"] --> S
+    BOPA["BOPA<br/>HTML y PDF"] --> S
+    IDE["i-DE<br/>CSV mensual"] --> S
+    subgraph W["Worker programado"]
+        S["Scrapers"] --> F["Filtro por<br/>palabras clave"]
+        F --> C["Clasificación<br/>con IA"]
+        C --> P["Agrupación<br/>por proyecto"]
+    end
+    S --> DB[("PostgreSQL<br/>+ PostGIS")]
+    C --> DB
+    P --> DB
+    DB --> API["API<br/>FastAPI"]
+    API --> UI["Panel<br/>Vue + MapLibre"]
 ```
 
-Comprueba que responde: <http://localhost:8000/health> (y la documentación en
-<http://localhost:8000/docs>).
+1. **Descarga.** El worker consulta los boletines dos veces al día y la capacidad de red una vez. Si
+   ha estado parado, recupera los días que falten.
+2. **Filtro.** Solo pasan a la IA los anuncios con términos de energía en el título.
+3. **Clasificación.** Un LLM asigna trámite y tecnología, y extrae promotor, potencia y municipio. La
+   respuesta es JSON validado; si no es correcta, se le devuelve el error para que la corrija.
+4. **Agrupación.** Se decide si el anuncio pertenece a un proyecto que ya existe.
+5. **Consulta.** La API sirve GeoJSON e indicadores, y el panel los muestra.
 
-Frontend:
+### Fuentes actuales
+
+| Fuente | Qué aporta | Cómo se lee |
+|---|---|---|
+| BOE | Anuncios y resoluciones de todo el Estado | API de datos abiertos; texto en HTML |
+| BOPA (Asturias) | Autorizaciones autonómicas | Sumario HTML; texto en PDF |
+| i-DE (Iberdrola) | Capacidad de 1.065 subestaciones y 2.989 puntos de conexión | CSV en el formato común de la CNMC |
+
+### Cuándo dos anuncios son el mismo proyecto
+
+```mermaid
+flowchart TD
+    A["Anuncio nuevo"] --> B{"¿Mismo número<br/>de expediente?"}
+    B -- Sí --> J["Se une al proyecto"]
+    B -- No --> C{"¿Otro número del<br/>mismo registro?"}
+    C -- Sí --> N["Proyecto nuevo"]
+    C -- No --> D{"¿Coinciden nombre,<br/>provincia y tecnología?"}
+    D -- No --> N
+    D -- Sí --> E{"¿Y además promotor<br/>o potencia ±10 %?"}
+    E -- Sí --> J
+    E -- No --> N
+```
+
+Ante la duda no se unen: un duplicado se ve y se corrige, pero una fusión equivocada mezcla datos sin
+que nadie lo note. El panel muestra por qué se unió cada anuncio.
+
+## Decisiones que merece la pena explicar
+
+- **La IA propone y el código comprueba.** El BOE publicó una planta de "2,220 MW" y el modelo leyó
+  2.220 MW, con un 97 % de confianza. La potencia se contrasta ahora con el texto original, y la
+  respuesta de la IA se conserva sin cambios para poder auditarla.
+- **La confianza no está calibrada, y se dice.** El porcentaje es el que declara el modelo. Por debajo
+  del 90 %, el anuncio queda marcado para revisión humana.
+- **El robots.txt se respeta de verdad.** El lector estándar de Python no entiende los comodines que
+  usa la web del BOPA y daba por permitidas páginas prohibidas. El proyecto tiene uno propio según la
+  RFC 9309, además de pausas entre peticiones y reintentos.
+- **Los días sin boletín no engañan.** La web del BOPA muestra entonces el último publicado, sin
+  avisar. El scraper comprueba la fecha del encabezado antes de guardar nada.
+- **Un fallo no detiene el resto.** Cada ejecución queda registrada. Si una web cambia de estructura,
+  se guarda la respuesta recibida para poder diagnosticarlo.
+- **No se inventan datos.** Si un municipio es ambiguo, el proyecto no se dibuja en el mapa.
+
+## Tecnologías
+
+| Parte | Herramientas |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic, APScheduler |
+| Datos | PostgreSQL 16 con PostGIS |
+| Scraping | httpx, BeautifulSoup, pdfplumber |
+| IA | Groq por defecto; Claude con una variable de entorno |
+| Frontend | Vue 3, TypeScript, Vite, MapLibre GL; tipos generados desde OpenAPI |
+| Infraestructura | Docker Compose, Caddy, GitHub Actions |
+
+```
+backend/    API, scrapers, clasificación, proyectos, worker y migraciones
+frontend/   Panel y configuración de Caddy
+docs/       Imágenes de este documento
+PLAN.md     Plan por fases, decisiones y riesgos
+CLAUDE.md   Reglas para agentes de IA que trabajen en el repositorio
+```
+
+## Ponerlo en marcha
+
+Necesitas Docker, Node 22 o posterior y [uv](https://docs.astral.sh/uv/). Para clasificar, además, una
+clave gratuita de [Groq](https://console.groq.com/keys).
+
+```sh
+cp .env.example .env              # PowerShell: Copy-Item .env.example .env
+docker compose up -d db
+
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run python -m app.worker --once          # descarga, clasifica y agrupa
+uv run uvicorn app.main:app --reload        # API en http://localhost:8000/docs
+```
+
+En otra terminal:
 
 ```sh
 cd frontend
 npm install
-npm run dev                   # http://localhost:5173
+npm run dev                                 # panel en http://localhost:5173
 ```
 
-## Scraper del BOE
+En `.env` hay que poner la contraseña de la base de datos (también dentro de `DATABASE_URL`),
+`GROQ_API_KEY` y `GROQ_MODEL`. Los modelos disponibles se ven con
+`uv run python -m app.classification --list-models`.
 
-Descarga el sumario del día con la API de datos abiertos del BOE, se queda con lo relacionado
-con energía (filtro por palabras clave en el título) y guarda cada publicación con su texto
-completo, sin duplicados. Cada ejecución queda registrada en `scraper_runs`.
+> La primera pasada descarga dos semanas de boletines. Con el plan gratuito de Groq caben unas 60
+> clasificaciones al día; si se agota el cupo, el worker se detiene y la siguiente pasada continúa
+> donde se quedó.
+
+<details>
+<summary><strong>Lanzar cada paso por separado</strong></summary>
 
 ```sh
-cd backend
-uv run alembic upgrade head
-uv run python -m app.scrapers boe                              # hoy
-uv run python -m app.scrapers boe --date 2026-12-22            # un día
-uv run python -m app.scrapers boe --from 2026-12-01 --to 2026-12-22
+uv run python -m app.scrapers boe                                    # hoy
+uv run python -m app.scrapers bopa --date 2026-12-17                 # un día
+uv run python -m app.scrapers boe --from 2026-12-01 --to 2026-12-22  # un periodo
+uv run python -m app.scrapers ide                                    # última capacidad publicada
+uv run python -m app.scrapers ide --date 2026-09-30                  # la vigente en esa fecha
+
+uv run python -m app.classification --limit 100     # clasifica lo pendiente
+uv run python -m app.projects                       # agrupa lo nuevo
+uv run python -m app.projects --rebuild             # reagrupa desde cero
+
+uv run python -m app.worker                         # se queda en marcha y sigue el horario
 ```
 
-Notas:
-- El texto completo se lee de `txt.php` (HTML). La versión `xml.php` está prohibida en el
-  robots.txt del BOE.
-- Domingos y días sin BOE quedan como `empty`, no como fallo.
-- Si cambia la estructura del sumario, la ejecución queda como `failed` con la respuesta
-  guardada en `raw_payload` para diagnosticarlo.
+Repetir cualquiera de estos comandos no crea duplicados.
 
-## Capacidad de red (i-DE)
-
-Descarga el CSV mensual de capacidad de acceso de generación que publica i-DE (Iberdrola) en
-el formato estándar de la CNMC (Resolución de 30/04/2025, BOE-A-2025-9913) y guarda
-subestaciones, puntos de conexión y un histórico de capacidad por fecha de publicación.
-
-```sh
-uv run python -m app.scrapers ide                    # última publicación
-uv run python -m app.scrapers ide --date 2026-09-30  # la vigente en esa fecha (histórico)
-```
-
-Notas:
-- Las coordenadas vienen en UTM ETRS89 (huso 30, 28 en Canarias y 31 en Baleares) y PostGIS
-  las convierte a WGS84 (SRID 4326) al guardar.
-- Una subestación tiene varios puntos de conexión, incluso a la misma tensión: la clave es el
-  identificador del punto de conexión.
-- El parser es común al formato CNMC: otra distribuidora solo necesita su propio `fetch`.
-- La capacidad publicada es orientativa: cada solicitud requiere un estudio individual.
-
-## Clasificación con IA
-
-Clasifica las publicaciones guardadas con un LLM (Groq por defecto; Claude con
-`LLM_PROVIDER=anthropic`) en una taxonomía cerrada y extrae promotor, potencia, provincia y
-municipios. La salida es JSON validado con Pydantic; si no es válida, se devuelve el error al
-modelo para que la corrija (hasta 3 intentos) y, si sigue fallando, queda como `failed` y se
-reintenta en la siguiente ejecución.
-
-```sh
-uv run python -m app.classification --list-models   # modelos de Groq disponibles ahora
-uv run python -m app.classification                 # clasifica hasta 20 pendientes
-uv run python -m app.classification --limit 100
-```
-
-Notas:
-- Se envía el título y el principio del texto (`CLASSIFICATION_MAX_INPUT_CHARS`). El texto del
-  boletín va entre etiquetas y el prompt indica tratarlo como datos, nunca como instrucciones.
-- Se guarda el modelo, la versión del prompt (`PROMPT_VERSION`), los caracteres enviados, un
-  hash de la entrada, los intentos y la latencia, para poder auditar cada resultado.
-- `model_confidence` es la confianza que declara el modelo, **sin calibrar**. Por debajo de
-  `REVIEW_THRESHOLD` la clasificación queda marcada para revisión humana.
-  `calibrated_confidence` se rellenará cuando haya revisiones suficientes para calibrarla.
-- Si se agota el cupo diario del LLM, se detiene sin marcar fallos y la siguiente pasada retoma lo
-  pendiente. Con el plan gratuito de Groq (200.000 tokens al día para `openai/gpt-oss-120b`) caben
-  unas 60 publicaciones al día.
-- Cambiar de modelo o de versión de prompt vuelve a clasificar todo (queda el histórico).
-
-## Proyectos
-
-Un proyecto aparece en varios anuncios a lo largo de su tramitación. El worker los agrupa después
-de clasificar; a mano:
-
-```sh
-uv run python -m app.projects            # añade lo nuevo
-uv run python -m app.projects --rebuild  # reagrupa desde cero (cambian los identificadores)
-```
-
-Reglas, en este orden (`app/projects/matching.py`):
-1. **Mismo expediente** (`PFot-588`, `PFOT-031-ALM`…): mismo proyecto, aunque cambien el nombre o
-   la potencia. Expedientes distintos nunca se unen.
-2. Sin expediente en alguno de los dos: nombre casi idéntico, misma provincia, tecnología
-   compatible y, además, mismo promotor o una potencia parecida (±10 %).
-3. Ante la duda, proyectos separados. «Centaurus IV» y «Centaurus VI» no se unen.
-
-Cada unión guarda la regla que la causó (`project_events.match_method`) y se ve en el panel.
-
-## Worker: datos al día
-
-Un proceso aparte (APScheduler) descarga el BOE a las 8:30 y a las 12:30, clasifica lo nuevo y
-comprueba la capacidad de i-DE a las 9:15, hora de Madrid. También hace una pasada al arrancar.
-
-```sh
-uv run python -m app.worker --once   # una pasada completa y termina
-uv run python -m app.worker          # se queda en marcha
-```
-
-Notas:
-- Recupera los días del BOE que falten (`WORKER_LOOKBACK_DAYS`, 14 por defecto). La primera
-  pasada descarga dos semanas y gasta llamadas al LLM.
-- Un solo hilo: las tareas no se solapan. Si el BOE falla dos veces seguidas, espera a la
-  siguiente hora programada.
-- Sin clave de LLM, descarga igualmente y deja las publicaciones sin clasificar.
-
-## Panel
-
-- Cada anillo del mapa agrupa subestaciones y reparte su contorno entre los niveles de
-  capacidad. Se distinguen también por forma y texto, no solo por color.
-- Los rombos son proyectos del BOE situados en el **centro del municipio** que extrajo la IA. Si
-  el municipio es ambiguo o no se reconoce, el proyecto no se dibuja.
+</details>
 
 ## Desplegar la demo
 
-Un servidor con Docker, los puertos 80 y 443 abiertos y un dominio que apunte a su IP:
+El perfil `demo` de Docker Compose levanta la base de datos, la API, el worker y el panel servido con
+Caddy:
 
 ```sh
-git clone https://github.com/fedex85/radar-de-red.git && cd radar-de-red
-cp .env.example .env     # clave de base de datos, claves de Groq y las variables de abajo
-docker compose --profile demo up -d --build
+docker compose --profile demo up -d --build         # http://localhost:8080
 ```
+
+En un servidor con los puertos 80 y 443 abiertos y un dominio que apunte a su IP, añade esto a `.env` y
+ejecuta el mismo comando. El certificado HTTPS se obtiene y se renueva solo.
 
 ```sh
 APP_ENV=production
@@ -162,40 +217,56 @@ WEB_HTTP_PORT=80
 WEB_HTTPS_PORT=443
 ```
 
-Caddy sirve el panel, reenvía `/api` y `/health` al backend y gestiona el certificado HTTPS. La
-base de datos y el backend solo escuchan en el propio servidor. Para probarlo en local basta el
-último comando con los valores por defecto: <http://localhost:8080>.
+La base de datos y la API solo escuchan en el propio servidor, y las claves de IA solo las recibe el
+worker.
 
 ## Tests y calidad
 
+Más de 200 tests entre backend y frontend. Los de scraping usan respuestas reales recortadas (y PDF de prueba), así que
+no dependen de la red. La CI ejecuta todo en cada cambio y comprueba que la demo arranca en Docker.
+
 ```sh
-# Backend
-cd backend
-uv sync
+# backend/ (RUN_INTEGRATION=1 añade los tests contra PostGIS; usa una base de datos solo para pruebas)
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 
-# Tests de integración contra PostGIS (con `docker compose up db` en marcha)
-uv run alembic upgrade head
-RUN_INTEGRATION=1 uv run pytest   # PowerShell: $env:RUN_INTEGRATION=1; uv run pytest
-
-# Frontend
-cd frontend
+# frontend/
 npm run lint && npm run test:unit && npm run build
 ```
 
-## Estructura
+> Los tests de integración **vacían las tablas** de la base de datos que indique `DATABASE_URL`.
 
-```
-backend/    API FastAPI, migraciones Alembic, scrapers, clasificación, proyectos y worker
-frontend/   Panel en Vue 3 (y Caddy para servirlo en la demo)
-PLAN.md     Plan por fases, decisiones y riesgos
-CLAUDE.md   Reglas para agentes de IA que trabajen en el repo
-```
+## Limitaciones y mejoras
+
+**Limitaciones actuales**
+
+- Solo hay datos de capacidad de i-DE: las zonas de otras distribuidoras salen vacías.
+- Se muestra la capacidad para generación, no para demanda.
+- Los proyectos se sitúan en el centro del municipio, no en su parcela.
+- La confianza de la IA no está calibrada.
+
+**Próximas funciones**
+
+- [ ] Más distribuidoras y más boletines autonómicos (BOJA, DOGC…).
+- [ ] Cola de revisión humana con inicio de sesión.
+- [ ] Calibrar la confianza cuando haya unas 200 revisiones.
+- [ ] Detalle de subestación con el histórico de capacidad; la API ya lo ofrece.
+- [ ] Bot de Telegram con avisos y consultas.
+- [ ] Reparación de scrapers propuesta por IA y aprobada por una persona.
+
+**Optimizaciones pendientes**
+
+- [ ] Paginar los proyectos en el servidor: el panel carga hasta 500 de una vez.
+- [ ] Guardar en caché las respuestas de la API, que solo cambian un par de veces al día.
+- [ ] Enviar a la IA solo los párrafos útiles, para gastar menos tokens por anuncio.
+- [ ] Reducir el peso del mapa (unos 270 kB comprimidos), que ya se carga aparte.
 
 ## Fuentes y atribuciones
 
-- Boletines: Agencia Estatal Boletín Oficial del Estado (datos abiertos).
+- Boletines: Agencia Estatal Boletín Oficial del Estado y Boletín Oficial del Principado de Asturias.
 - Capacidad de red: i-DE Redes Eléctricas Inteligentes.
 - Límites administrativos y municipios: © Instituto Geográfico Nacional, CC-BY 4.0, a través de
   [es-atlas](https://github.com/martgnz/es-atlas).
 - Mapa base: OpenFreeMap © OpenMapTiles, datos de OpenStreetMap.
+
+Proyecto personal sin relación con estos organismos. La información oficial es la que publica cada
+fuente.

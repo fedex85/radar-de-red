@@ -61,7 +61,9 @@ tests vale más que algo grande a medias.
    "Datos de ejemplo" en lo que sea de ejemplo (`is_sample`).
 
 ### Fase 2
-- BOPA y BOJA.
+- ✅ BOPA: sumario HTML y texto en PDF desde `www.asturias.es` (en `miprincipado.asturias.es` el
+  robots.txt prohíbe los PDF y la ficha de cada disposición). Los días sin boletín la web muestra el
+  último, así que se comprueba la fecha. Pendiente: BOJA.
 - Bot de Telegram: `/start`, `/suscribir`, `/ultimos`, `/capacidad`, `/ayuda`; sin duplicados,
   agrupado por lote, silencio nocturno y resumen diario.
 - Cola de revisión humana de clasificaciones dudosas.
@@ -78,7 +80,8 @@ tests vale más que algo grande a medias.
 README con capturas, despliegue de una demo y CI en verde en cada paso.
 
 - ✅ Worker programado y paquete de despliegue (Docker Compose + Caddy).
-- Pendiente: servidor y dominio para la demo pública, capturas en el README.
+- ✅ README en español e inglés, con capturas y diagramas.
+- Pendiente: servidor y dominio para la demo pública.
 
 ## Taxonomía (borrador)
 
