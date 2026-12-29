@@ -1,12 +1,33 @@
 """Qué falta por clasificar y cómo se guarda cada resultado."""
 
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import exists, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.classification.classifier import ClassificationResult
 from app.models import Bulletin, Classification, ClassificationStatus
+
+
+def current_classifications() -> Any:
+    """Clasificación vigente de cada publicación: la última correcta o, si no hay, el último fallo.
+
+    Al cambiar de prompt se reclasifica todo, y un fallo entonces no debe ocultar la anterior.
+    """
+    is_ok = Classification.status == ClassificationStatus.OK.value
+    return (
+        select(Classification)
+        .ext(distinct_on(Classification.bulletin_id))
+        .order_by(
+            Classification.bulletin_id,
+            is_ok.desc(),
+            Classification.created_at.desc(),
+            Classification.id.desc(),
+        )
+        .subquery()
+    )
 
 
 def pending_bulletins(

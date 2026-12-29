@@ -8,6 +8,7 @@ from app.classification.taxonomy import Category, Technology
 class Entities(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    proyecto: str | None = Field(default=None, max_length=255)
     promotor: str | None = Field(default=None, max_length=255)
     potencia_mw: float | None = Field(default=None, ge=0, le=10_000)
     provincia: str | None = Field(default=None, max_length=100)

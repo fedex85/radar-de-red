@@ -14,6 +14,7 @@ VALID_OUTPUT = {
     "resumen": "Información pública de la AAP y AAC del módulo de baterías "
     '"BAT Núñez de Balboa" en Badajoz.',
     "entidades": {
+        "proyecto": "BAT Núñez de Balboa",
         "promotor": "Proyecto Núñez de Balboa, S.L.",
         "potencia_mw": None,
         "provincia": "Badajoz",

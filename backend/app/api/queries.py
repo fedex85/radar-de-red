@@ -10,14 +10,16 @@ from sqlalchemy.orm import Session
 
 from app.api import schemas
 from app.capacity_levels import capacity_level
+from app.classification.repository import current_classifications
 from app.geo import locate_entities
 from app.models import (
     Bulletin,
     CapacityKind,
     CapacitySnapshot,
-    Classification,
     ClassificationStatus,
     GridNode,
+    Project,
+    ProjectEvent,
     RunStatus,
     ScraperRun,
     Source,
@@ -156,15 +158,6 @@ def substation_detail(session: Session, substation_id: int) -> schemas.Substatio
     return schemas.SubstationDetail(feature=_feature(row), nodes=details)
 
 
-def _latest_classifications() -> Any:
-    return (
-        select(Classification)
-        .ext(distinct_on(Classification.bulletin_id))
-        .order_by(Classification.bulletin_id, Classification.created_at.desc())
-        .subquery()
-    )
-
-
 def bulletins(
     session: Session,
     *,
@@ -174,7 +167,7 @@ def bulletins(
     needs_review: bool | None,
     include_irrelevant: bool,
 ) -> schemas.BulletinPage:
-    latest = _latest_classifications()
+    latest = current_classifications()
     conditions = []
     if category is not None:
         conditions.append(latest.c.category == category)
@@ -185,9 +178,15 @@ def bulletins(
     where = and_(true(), *conditions)
 
     base = (
-        select(Bulletin, Source.code.label("source_code"), latest)
+        select(
+            Bulletin,
+            Source.code.label("source_code"),
+            ProjectEvent.project_id.label("project_id"),
+            latest,
+        )
         .join(Source, Source.id == Bulletin.source_id)
         .outerjoin(latest, latest.c.bulletin_id == Bulletin.id)
+        .outerjoin(ProjectEvent, ProjectEvent.bulletin_id == Bulletin.id)
         .where(where)
     )
     total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
@@ -226,6 +225,7 @@ def bulletins(
                 title=bulletin.title,
                 url=bulletin.url,
                 is_sample=bulletin.is_sample,
+                project_id=row.project_id,
                 classification=classification,
                 location=schemas.LocationOut(
                     municipality=place.municipality,
@@ -238,6 +238,87 @@ def bulletins(
             )
         )
     return schemas.BulletinPage(items=items, total=total, limit=limit, offset=offset)
+
+
+def projects(
+    session: Session, *, limit: int, offset: int, technology: str | None
+) -> schemas.ProjectPage:
+    statement = select(
+        Project,
+        func.ST_X(Project.location).label("lon"),
+        func.ST_Y(Project.location).label("lat"),
+    )
+    count = select(func.count()).select_from(Project)
+    if technology is not None:
+        statement = statement.where(Project.technology == technology)
+        count = count.where(Project.technology == technology)
+    rows = session.execute(
+        statement.order_by(Project.last_published_on.desc(), Project.id.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+
+    current = current_classifications()
+    events: dict[int, list[schemas.ProjectEventOut]] = {}
+    for event in session.execute(
+        select(
+            ProjectEvent.project_id,
+            ProjectEvent.match_method,
+            Bulletin.id,
+            Bulletin.external_id,
+            Bulletin.published_on,
+            Bulletin.title,
+            Bulletin.url,
+            Source.code.label("source"),
+            current.c.category,
+            current.c.summary,
+            current.c.needs_review,
+        )
+        .join(Bulletin, Bulletin.id == ProjectEvent.bulletin_id)
+        .join(Source, Source.id == Bulletin.source_id)
+        .join(current, current.c.bulletin_id == Bulletin.id)
+        .where(ProjectEvent.project_id.in_([row.Project.id for row in rows]))
+        .order_by(Bulletin.published_on.desc(), Bulletin.id.desc())
+    ):
+        events.setdefault(event.project_id, []).append(
+            schemas.ProjectEventOut(
+                bulletin_id=event.id,
+                source=event.source,
+                external_id=event.external_id,
+                published_on=event.published_on,
+                title=event.title,
+                url=event.url,
+                category=event.category,
+                summary=event.summary,
+                needs_review=event.needs_review,
+                match_method=event.match_method,
+            )
+        )
+
+    items = []
+    for row in rows:
+        project: Project = row.Project
+        items.append(
+            schemas.ProjectOut(
+                id=project.id,
+                name=project.name,
+                case_number=project.case_number,
+                promoter=project.promoter,
+                technology=project.technology,
+                capacity_mw=_float(project.capacity_mw),
+                municipality=project.municipality,
+                province=project.province,
+                coordinates=(row.lon, row.lat) if row.lon is not None else None,
+                stage=project.stage,
+                first_published_on=project.first_published_on,
+                last_published_on=project.last_published_on,
+                is_sample=project.is_sample,
+                events=events.get(project.id, []),
+            )
+        )
+    return schemas.ProjectPage(
+        items=items, total=session.scalar(count) or 0, limit=limit, offset=offset
+    )
 
 
 def stats(session: Session, *, today: date, review_threshold: float) -> schemas.Stats:
@@ -263,7 +344,7 @@ def stats(session: Session, *, today: date, review_threshold: float) -> schemas.
         )
         or 0
     )
-    classes = _latest_classifications()
+    classes = current_classifications()
     classification = session.execute(
         select(
             func.count(classes.c.id).filter(classes.c.status == ClassificationStatus.OK.value),

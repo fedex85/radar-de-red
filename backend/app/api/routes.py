@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api import queries, schemas
-from app.classification.taxonomy import Category
+from app.classification.taxonomy import Category, Technology
 from app.config import get_settings
 from app.db import get_session
 
@@ -65,6 +65,19 @@ def list_bulletins(
         category=category.value if category else None,
         needs_review=needs_review,
         include_irrelevant=include_irrelevant,
+    )
+
+
+@router.get("/projects", tags=["proyectos"])
+def list_projects(
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    technology: Technology | None = None,
+) -> schemas.ProjectPage:
+    """Proyectos con sus publicaciones, del último publicado al más antiguo."""
+    return queries.projects(
+        session, limit=limit, offset=offset, technology=technology.value if technology else None
     )
 
 

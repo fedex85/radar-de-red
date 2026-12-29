@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from geoalchemy2 import Geometry, WKBElement
+from geoalchemy2 import Geometry, WKBElement, WKTElement
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.classification.taxonomy import Category, Technology
+from app.projects.matching import MatchMethod
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -271,4 +272,59 @@ class Classification(Base):
     attempts: Mapped[int] = mapped_column(Integer)
     latency_ms: Mapped[int] = mapped_column(Integer)
     error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Project(Base):
+    """Una instalación concreta, reunida a partir de las publicaciones que la mencionan."""
+
+    __tablename__ = "projects"
+    __table_args__ = (
+        UniqueConstraint("case_key", "is_sample", name="uq_projects_case_key_sample"),
+        CheckConstraint(f"stage IN ({_values(Category)})", name="stage"),
+        CheckConstraint(f"technology IN ({_values(Technology)})", name="technology"),
+        CheckConstraint("capacity_mw > 0", name="capacity_mw_positive"),
+        Index("ix_projects_last_published_on", "last_published_on"),
+        Index("ix_projects_location", "location", postgresql_using="gist"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    case_number: Mapped[str | None] = mapped_column(String(64))  # p. ej. PFOT-031-ALM
+    case_key: Mapped[str | None] = mapped_column(String(200))
+    promoter: Mapped[str | None] = mapped_column(String(255))
+    technology: Mapped[str | None] = mapped_column(String(32))
+    capacity_mw: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    municipality: Mapped[str | None] = mapped_column(String(100))
+    province: Mapped[str | None] = mapped_column(String(100))
+    # Centro del municipio, no la parcela.
+    location: Mapped[WKBElement | WKTElement | None] = mapped_column(
+        Geometry("POINT", srid=4326, spatial_index=False)
+    )
+    stage: Mapped[str] = mapped_column(String(64))  # categoría de la última publicación
+    first_published_on: Mapped[date] = mapped_column(Date)
+    last_published_on: Mapped[date] = mapped_column(Date)
+    is_sample: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ProjectEvent(Base):
+    """Publicación de un proyecto, con la regla que la vinculó (para poder auditarlo)."""
+
+    __tablename__ = "project_events"
+    __table_args__ = (
+        CheckConstraint(f"match_method IN ({_values(MatchMethod)})", name="match_method"),
+        Index("ix_project_events_project_id", "project_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    bulletin_id: Mapped[int] = mapped_column(
+        ForeignKey("bulletins.id", ondelete="CASCADE"), unique=True
+    )
+    match_method: Mapped[str] = mapped_column(String(16))
+    match_score: Mapped[Decimal] = mapped_column(Numeric(4, 3))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

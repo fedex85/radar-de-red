@@ -98,6 +98,7 @@ class BulletinOut(BaseModel):
     title: str
     url: str
     is_sample: bool
+    project_id: int | None
     classification: ClassificationOut | None
     location: LocationOut | None = Field(
         description="Aproximada: centro del municipio que extrajo la IA"
@@ -106,6 +107,47 @@ class BulletinOut(BaseModel):
 
 class BulletinPage(BaseModel):
     items: list[BulletinOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class ProjectEventOut(BaseModel):
+    bulletin_id: int
+    source: str
+    external_id: str
+    published_on: date
+    title: str
+    url: str
+    category: str
+    summary: str | None
+    needs_review: bool
+    match_method: Literal["new", "case_number", "name"] = Field(
+        description="Por qué se asignó a este proyecto"
+    )
+
+
+class ProjectOut(BaseModel):
+    id: int
+    name: str
+    case_number: str | None = Field(description="Número de expediente")
+    promoter: str | None
+    technology: str | None
+    capacity_mw: float | None = Field(description="La última potencia publicada")
+    municipality: str | None
+    province: str | None
+    coordinates: tuple[float, float] | None = Field(
+        description="[longitud, latitud] aproximada: centro del municipio"
+    )
+    stage: str = Field(description="Categoría de la última publicación")
+    first_published_on: date
+    last_published_on: date
+    is_sample: bool
+    events: list[ProjectEventOut] = Field(description="De la más reciente a la más antigua")
+
+
+class ProjectPage(BaseModel):
+    items: list[ProjectOut]
     total: int
     limit: int
     offset: int

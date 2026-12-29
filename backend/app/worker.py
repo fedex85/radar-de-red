@@ -22,6 +22,7 @@ from app.config import Settings, get_settings
 from app.db import get_engine
 from app.logging_config import configure_logging
 from app.models import RunStatus, ScraperRun, Source
+from app.projects.service import run as link_projects
 from app.scrapers.boe import BoeScraper
 from app.scrapers.capacity.ide import IdeCapacityScraper
 from app.scrapers.http import PoliteClient
@@ -81,7 +82,7 @@ class Worker:
         self._today = today
 
     def update_bulletins(self) -> None:
-        """BOE: recupera los días que falten y clasifica lo nuevo."""
+        """BOE: recupera los días que falten, clasifica lo nuevo y lo agrupa por proyecto."""
         with self._sessions() as session:
             days = missing_days(
                 session, BoeScraper.code, self._today(), self._settings.worker_lookback_days
@@ -96,6 +97,7 @@ class Worker:
                     logger.warning("worker.source_unavailable", extra={"source": BoeScraper.code})
                     break
         self.classify()
+        link_projects(self._sessions)
 
     def classify(self) -> None:
         try:
