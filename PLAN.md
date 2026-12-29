@@ -1,14 +1,13 @@
 # Radar de Red — Plan
 
-Versión mínima **real** para portfolio (oferta Full Stack Python: scraping de boletines
-oficiales y gestores de red, PostgreSQL, mapas). Criterio: algo pequeño, desplegado y con
-tests vale más que algo grande a medias.
+Versión mínima **real**: scraping de boletines oficiales y gestores de red, PostgreSQL y mapas.
+Criterio: algo pequeño, que funcione y con tests vale más que algo grande a medias.
 
 ## Decisiones
 
 | Tema | Decisión | Motivo |
 |---|---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, psycopg 3 | Stack de la oferta; ORM + migraciones versionadas |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, psycopg 3 | ORM + migraciones versionadas |
 | Base de datos | PostgreSQL 16 + PostGIS 3.4, SRID 4326, índices GiST | Consultas por bounding box y GeoJSON |
 | Frontend | Vue 3 + TypeScript + Vite + MapLibre GL | Vue ya usado en Mimir; MapLibre trae clustering y mapa base vectorial (no hace falta dibujar el contorno de España) |
 | Tipos del frontend | Generados desde el OpenAPI de FastAPI | Un solo contrato |
@@ -22,7 +21,7 @@ tests vale más que algo grande a medias.
 
 ## Fases
 
-### MVP (pasos 1–6): lo que se enseña en una entrevista
+### MVP (pasos 1–6): lo imprescindible
 
 1. ✅ **Esqueleto** — `backend/`, `frontend/`, `docker-compose` con PostGIS, `/health`, migración inicial, CI.
    *Hecho cuando:* `docker compose up` arranca, `/health` devuelve `ok` con versión de PostGIS y la CI pasa.
@@ -101,5 +100,3 @@ README con capturas, despliegue de una demo y CI en verde en cada paso.
 - **Datos personales:** los boletines incluyen nombres de particulares → guardar solo lo
   necesario y no indexar personas físicas (RGPD).
 - **Términos de uso y robots.txt** de cada fuente.
-- **Carpeta en OneDrive:** `node_modules` y entornos virtuales saturan la sincronización →
-  mover el proyecto fuera de OneDrive y usar GitHub como copia.

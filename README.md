@@ -54,18 +54,14 @@ abrir el historial de trámites.
 ## Cómo funciona
 
 ```mermaid
-flowchart LR
+flowchart TB
     BOE["BOE<br/>API de datos abiertos"] --> S
     BOPA["BOPA<br/>HTML y PDF"] --> S
-    IDE["i-DE<br/>CSV mensual"] --> S
-    subgraph W["Worker programado"]
-        S["Scrapers"] --> F["Filtro por<br/>palabras clave"]
-        F --> C["Clasificación<br/>con IA"]
-        C --> P["Agrupación<br/>por proyecto"]
-    end
-    S --> DB[("PostgreSQL<br/>+ PostGIS")]
-    C --> DB
-    P --> DB
+    IDE["i-DE<br/>CSV mensual"] --> DB
+    S["Scrapers"] --> F["Filtro por<br/>palabras clave"]
+    F --> C["Clasificación<br/>con IA"]
+    C --> P["Agrupación<br/>por proyecto"]
+    P --> DB[("PostgreSQL<br/>+ PostGIS")]
     DB --> API["API<br/>FastAPI"]
     API --> UI["Panel<br/>Vue + MapLibre"]
 ```
@@ -281,3 +277,7 @@ CLAUDE.md   Reglas para agentes de IA que trabajen en el repositorio
 
 Proyecto personal sin relación con estos organismos. La información oficial es la que publica cada
 fuente.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Federico Serra. Los datos y mapas conservan las condiciones de cada fuente.

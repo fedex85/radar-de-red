@@ -53,18 +53,14 @@ open the permitting history.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     BOE["BOE<br/>open data API"] --> S
     BOPA["BOPA<br/>HTML and PDF"] --> S
-    IDE["i-DE<br/>monthly CSV"] --> S
-    subgraph W["Scheduled worker"]
-        S["Scrapers"] --> F["Keyword<br/>filter"]
-        F --> C["AI<br/>classification"]
-        C --> P["Project<br/>matching"]
-    end
-    S --> DB[("PostgreSQL<br/>+ PostGIS")]
-    C --> DB
-    P --> DB
+    IDE["i-DE<br/>monthly CSV"] --> DB
+    S["Scrapers"] --> F["Keyword<br/>filter"]
+    F --> C["AI<br/>classification"]
+    C --> P["Project<br/>matching"]
+    P --> DB[("PostgreSQL<br/>+ PostGIS")]
     DB --> API["API<br/>FastAPI"]
     API --> UI["Dashboard<br/>Vue + MapLibre"]
 ```
@@ -278,3 +274,7 @@ CLAUDE.md   Rules for AI agents working in the repository (in Spanish)
 
 Personal project, not affiliated with any of these organisations. The official information is the one
 published by each source.
+
+## License
+
+[MIT](LICENSE) © 2026 Federico Serra. Data and maps keep the terms set by each source.
