@@ -1,0 +1,56 @@
+"""Qué falta por clasificar y cómo se guarda cada resultado."""
+
+from decimal import Decimal
+
+from sqlalchemy import exists, select
+from sqlalchemy.orm import Session
+
+from app.classification.classifier import ClassificationResult
+from app.models import Bulletin, Classification, ClassificationStatus
+
+
+def pending_bulletins(
+    session: Session, *, prompt_version: str, model: str, limit: int
+) -> list[Bulletin]:
+    """Publicaciones sin una clasificación correcta para esta versión de prompt y modelo.
+
+    Las que fallaron vuelven a salir: un fallo puntual del LLM no las deja sin clasificar.
+    """
+    already_ok = exists().where(
+        Classification.bulletin_id == Bulletin.id,
+        Classification.status == ClassificationStatus.OK.value,
+        Classification.prompt_version == prompt_version,
+        Classification.model == model,
+    )
+    statement = (
+        select(Bulletin)
+        .where(~already_ok)
+        .order_by(Bulletin.published_on.desc(), Bulletin.id)
+        .limit(limit)
+    )
+    return list(session.scalars(statement))
+
+
+def save_result(session: Session, result: ClassificationResult) -> Classification:
+    output = result.output
+    row = Classification(
+        bulletin_id=result.bulletin_id,
+        status=(ClassificationStatus.OK if output else ClassificationStatus.FAILED).value,
+        category=output.categoria.value if output else None,
+        technology=output.tecnologia.value if output else None,
+        model_confidence=Decimal(str(round(output.confianza, 3))) if output else None,
+        summary=output.resumen if output else None,
+        entities=output.entidades.model_dump() if output else None,
+        needs_review=result.needs_review,
+        provider=result.provider,
+        model=result.model,
+        prompt_version=result.prompt_version,
+        input_chars=result.input_chars,
+        input_hash=result.input_hash,
+        attempts=result.attempts,
+        latency_ms=result.latency_ms,
+        error=result.error,
+    )
+    session.add(row)
+    session.flush()
+    return row
