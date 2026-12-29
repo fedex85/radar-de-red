@@ -14,7 +14,7 @@ Criterio: algo pequeño, que funcione y con tests vale más que algo grande a me
 | IA | Groq por defecto, Claude intercambiable con `LLM_PROVIDER` | Gratis en desarrollo; salida JSON validada con Pydantic |
 | Umbral de revisión | Configurable (`REVIEW_THRESHOLD`), **0,9** por defecto | Mientras no esté calibrada, la confianza del modelo está inflada: mejor ser estrictos |
 | Scheduler | APScheduler en un contenedor `worker` | Todo en el repo y menos piezas que n8n |
-| Bot | python-telegram-bot (fase 2) | |
+| Avisos | Resumen diario por correo, opcional y apagado por defecto (`smtplib`, sin dependencias) | En España el correo es lo habitual en el trabajo; Telegram queda como canal posible |
 | Infra | Docker Compose; perfil `demo` con `worker` y Caddy | Un solo comando y HTTPS automático |
 | Diseño | «Cianotipo»: azul de plano técnico sobre el mapa real | Elegido entre varias propuestas; un único movimiento (barrido de radar), que se apaga con `prefers-reduced-motion` |
 | Ubicación de proyectos | Centro del municipio, con la lista del IGN | Sin geocodificador externo; si es ambiguo, no se dibuja |
@@ -63,13 +63,13 @@ Criterio: algo pequeño, que funcione y con tests vale más que algo grande a me
 - ✅ BOPA: sumario HTML y texto en PDF desde `www.asturias.es` (en `miprincipado.asturias.es` el
   robots.txt prohíbe los PDF y la ficha de cada disposición). Los días sin boletín la web muestra el
   último, así que se comprueba la fecha. Pendiente: BOJA.
-- Bot de Telegram: `/start`, `/suscribir`, `/ultimos`, `/capacidad`, `/ayuda`; sin duplicados,
-  agrupado por lote, silencio nocturno y resumen diario.
+- ✅ Resumen por correo (`app/digest`): proyectos nuevos, trámites y cambios de capacidad desde el
+  último envío. Pendiente: otros canales y ajustes por persona desde el panel.
 - Cola de revisión humana de clasificaciones dudosas.
 - Detalle de subestación con histórico de capacidad.
 
 ### Fase 3
-- Preguntas en lenguaje natural en Telegram, solo con consultas acotadas a la BD (nunca SQL libre).
+- Preguntas en lenguaje natural, solo con consultas acotadas a la BD (nunca SQL libre).
 - Reparación de scrapers con IA: los parsers tienen los selectores en configuración y la IA solo
   propone selectores nuevos; se validan con el HTML nuevo (esquema Pydantic + invariantes) y un
   humano aprueba o rechaza con el diff visible.

@@ -51,6 +51,14 @@ una pantalla.
 Cada fila reúne todos los anuncios de un proyecto. Se puede buscar, ordenar, filtrar por tecnología y
 abrir el historial de trámites.
 
+### Recibir un resumen por correo (opcional)
+
+<img src="docs/img/correo.jpg" alt="Correo de Radar de Red con cinco proyectos nuevos y sus enlaces al BOE" width="460">
+
+Quien no quiera entrar cada día en el panel puede recibir un correo con los proyectos nuevos, los trámites
+que avanzan y las subestaciones que ganan o pierden toda su capacidad. Se puede filtrar por provincia y
+tecnología. Viene apagado: [así se activa](#activar-el-resumen-por-correo).
+
 ## Cómo funciona
 
 ```mermaid
@@ -195,6 +203,42 @@ Repetir cualquiera de estos comandos no crea duplicados.
 
 </details>
 
+### Activar el resumen por correo
+
+La vista previa funciona sin configurar nada y no envía ningún correo:
+
+```sh
+cd backend
+uv run python -m app.digest --days 7
+uv run python -m app.digest --days 7 --html resumen.html   # para verlo en el navegador
+```
+
+Para enviarlo, rellena los datos de tu servidor de correo en `.env`; el resto de opciones está en
+`.env.example`:
+
+```sh
+SMTP_HOST=smtp.example.com
+SMTP_USER=
+SMTP_PASSWORD=
+DIGEST_FROM=radar@example.com
+DIGEST_RECIPIENTS=ana@example.com,luis@example.com
+DIGEST_PROVINCES=Asturias,León
+```
+
+- **A mano:** `uv run python -m app.digest --send`
+- **Automático:** con esos datos, el worker lo envía cada día a las 9:30 (`WORKER_DIGEST_CRON`).
+
+Solo incluye lo que no se ha enviado ya, y los días sin novedades no manda nada.
+
+<details>
+<summary><strong>Probar el envío sin mandar correos reales</strong></summary>
+
+`docker compose --profile correo up -d mailpit` abre un buzón de pruebas en <http://localhost:8025>. Usa
+`SMTP_HOST=localhost`, `SMTP_PORT=1025` y `SMTP_SECURITY=none`. Si el worker está en Docker, el servidor es
+`mailpit` en lugar de `localhost`.
+
+</details>
+
 <details>
 <summary><strong>Tests</strong></summary>
 
@@ -257,7 +301,7 @@ CLAUDE.md   Reglas para agentes de IA que trabajen en el repositorio
 - [ ] Cola de revisión humana con inicio de sesión.
 - [ ] Calibrar la confianza cuando haya unas 200 revisiones.
 - [ ] Detalle de subestación con el histórico de capacidad; la API ya lo ofrece.
-- [ ] Bot de Telegram con avisos y consultas.
+- [ ] Avisos por otros canales, como Teams, Slack o Telegram.
 - [ ] Reparación de scrapers propuesta por IA y aprobada por una persona.
 
 **Optimizaciones pendientes**

@@ -50,6 +50,14 @@ together on one screen.
 Each row brings together all the notices about one project. You can search, sort, filter by technology and
 open the permitting history.
 
+### Get a summary by email (optional)
+
+<img src="docs/img/correo.jpg" alt="Radar de Red email with five new projects and links to the official gazette" width="460">
+
+Anyone who would rather not open the dashboard every day can get an email with new projects, permits that
+move forward and substations that gain or lose all their capacity. It can be filtered by province and
+technology. It is off by default: [how to turn it on](#turning-on-the-email-summary).
+
 ## How it works
 
 ```mermaid
@@ -194,6 +202,42 @@ Running any of these commands again does not create duplicates.
 
 </details>
 
+### Turning on the email summary
+
+The preview works without any configuration and sends no email:
+
+```sh
+cd backend
+uv run python -m app.digest --days 7
+uv run python -m app.digest --days 7 --html summary.html   # to view it in the browser
+```
+
+To send it, fill in your mail server details in `.env`; the other options are in `.env.example`:
+
+```sh
+SMTP_HOST=smtp.example.com
+SMTP_USER=
+SMTP_PASSWORD=
+DIGEST_FROM=radar@example.com
+DIGEST_RECIPIENTS=ana@example.com,luis@example.com
+DIGEST_PROVINCES=Asturias,León
+```
+
+- **By hand:** `uv run python -m app.digest --send`
+- **Automatically:** with those details, the worker sends it every day at 9:30 Madrid time
+  (`WORKER_DIGEST_CRON`).
+
+It only includes what has not been sent yet, and nothing is sent on days without news.
+
+<details>
+<summary><strong>Testing without sending real emails</strong></summary>
+
+`docker compose --profile correo up -d mailpit` opens a test inbox at <http://localhost:8025>. Use
+`SMTP_HOST=localhost`, `SMTP_PORT=1025` and `SMTP_SECURITY=none`. If the worker runs in Docker, the server is
+`mailpit` instead of `localhost`.
+
+</details>
+
 <details>
 <summary><strong>Tests</strong></summary>
 
@@ -254,7 +298,7 @@ CLAUDE.md   Rules for AI agents working in the repository (in Spanish)
 - [ ] Human review queue with login.
 - [ ] Calibrate confidence once there are about 200 reviews.
 - [ ] Substation detail with capacity history; the API already provides it.
-- [ ] Telegram bot with alerts and queries.
+- [ ] Alerts through other channels, such as Teams, Slack or Telegram.
 - [ ] Scraper repairs proposed by AI and approved by a person.
 
 **Pending optimisations**
