@@ -1,5 +1,7 @@
 # Radar de Red
 
+[![CI](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml/badge.svg)](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml)
+
 Mapa de la capacidad disponible en la red eléctrica española y radar de proyectos detectados en
 boletines oficiales (BOE, BOPA, BOJA…), clasificados con IA.
 
