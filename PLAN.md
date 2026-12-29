@@ -41,10 +41,12 @@ tests vale más que algo grande a medias.
    `capacity_snapshots` (disponible, ocupada, admitida y no resuelta MW, reserva por concurso,
    Scc, nudo 0*, posiciones, fecha y fuente). Pendiente: el fichero de demanda (otras columnas)
    y más distribuidoras. En el mapa: aviso de que el dato es orientativo.
-4. **Clasificación con IA** — taxonomía cerrada (abajo), prompt versionado, JSON validado con
+4. ✅ **Clasificación con IA** — taxonomía cerrada (abajo), prompt versionado, JSON validado con
    Pydantic (`categoria`, `tecnologia`, `confianza`, `resumen`, `entidades`: promotor, MW,
    provincia). Se guarda la entrada, el modelo y la versión del prompt. Si falla: reintento y
-   queda como `sin_clasificar`. Tabla `classifications`.
+   queda como `failed` (sin clasificar) y se reintenta en la siguiente ejecución. Tabla
+   `classifications` con `model_confidence` (sin calibrar) y `calibrated_confidence` (pendiente).
+   Groq en modo JSON simple: el modo de esquema estricto solo lo admiten algunos modelos.
 5. **Proyectos y duplicados** — `projects` + `project_events` (un proyecto aparece en varios
    boletines a lo largo de su tramitación). Emparejamiento con rapidfuzz sobre nombre/promotor
    + misma provincia + MW parecidos (±10 %).

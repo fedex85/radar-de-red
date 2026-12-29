@@ -3,7 +3,7 @@
 Mapa de la capacidad disponible en la red eléctrica española y radar de proyectos detectados en
 boletines oficiales (BOE, BOPA, BOJA…), clasificados con IA.
 
-> Estado: **paso 3 de 6** (capacidad de red de i-DE). Ver [PLAN.md](PLAN.md) para el plan completo y las
+> Estado: **paso 4 de 6** (clasificación con IA). Ver [PLAN.md](PLAN.md) para el plan completo y las
 > decisiones de diseño.
 
 ## Stack
@@ -71,6 +71,30 @@ Notas:
   identificador del punto de conexión.
 - El parser es común al formato CNMC: otra distribuidora solo necesita su propio `fetch`.
 - La capacidad publicada es orientativa: cada solicitud requiere un estudio individual.
+
+## Clasificación con IA
+
+Clasifica las publicaciones guardadas con un LLM (Groq por defecto; Claude con
+`LLM_PROVIDER=anthropic`) en una taxonomía cerrada y extrae promotor, potencia, provincia y
+municipios. La salida es JSON validado con Pydantic; si no es válida, se devuelve el error al
+modelo para que la corrija (hasta 3 intentos) y, si sigue fallando, queda como `failed` y se
+reintenta en la siguiente ejecución.
+
+```sh
+uv run python -m app.classification --list-models   # modelos de Groq disponibles ahora
+uv run python -m app.classification                 # clasifica hasta 20 pendientes
+uv run python -m app.classification --limit 100
+```
+
+Notas:
+- Se envía el título y el principio del texto (`CLASSIFICATION_MAX_INPUT_CHARS`). El texto del
+  boletín va entre etiquetas y el prompt indica tratarlo como datos, nunca como instrucciones.
+- Se guarda el modelo, la versión del prompt (`PROMPT_VERSION`), los caracteres enviados, un
+  hash de la entrada, los intentos y la latencia, para poder auditar cada resultado.
+- `model_confidence` es la confianza que declara el modelo, **sin calibrar**. Por debajo de
+  `REVIEW_THRESHOLD` la clasificación queda marcada para revisión humana.
+  `calibrated_confidence` se rellenará cuando haya revisiones suficientes para calibrarla.
+- Cambiar de modelo o de versión de prompt vuelve a clasificar todo (queda el histórico).
 
 ## Tests y calidad
 
