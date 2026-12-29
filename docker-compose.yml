@@ -63,6 +63,18 @@ services:
       WORKER_CAPACITY_CRON: ${WORKER_CAPACITY_CRON:-15 9 * * *}
       WORKER_LOOKBACK_DAYS: ${WORKER_LOOKBACK_DAYS:-14}
       WORKER_CLASSIFY_LIMIT: ${WORKER_CLASSIFY_LIMIT:-100}
+      # Resumen por correo: apagado mientras falten SMTP_HOST, DIGEST_FROM o DIGEST_RECIPIENTS.
+      WORKER_DIGEST_CRON: ${WORKER_DIGEST_CRON:-30 9 * * *}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      DIGEST_FROM: ${DIGEST_FROM:-}
+      DIGEST_RECIPIENTS: ${DIGEST_RECIPIENTS:-}
+      DIGEST_PROVINCES: ${DIGEST_PROVINCES:-}
+      DIGEST_TECHNOLOGIES: ${DIGEST_TECHNOLOGIES:-}
+      PANEL_URL: ${PANEL_URL:-}
     depends_on:
       backend:
         condition: service_healthy  # con las migraciones ya aplicadas
@@ -82,6 +94,14 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  # Buzón de pruebas: recibe los correos y los enseña en http://localhost:8025, sin enviarlos.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    profiles: [correo]
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
 volumes:
   pgdata:

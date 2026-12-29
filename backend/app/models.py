@@ -328,3 +328,15 @@ class ProjectEvent(Base):
     match_method: Mapped[str] = mapped_column(String(16))
     match_score: Mapped[Decimal] = mapped_column(Numeric(4, 3))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Digest(Base):
+    """Resumen por correo enviado. Sin direcciones: solo hasta dónde llega y cuántos salieron."""
+
+    __tablename__ = "digests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    covers_since: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    covers_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

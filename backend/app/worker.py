@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.classification.service import ConfigError, build_client, classify_pending
 from app.config import Settings, get_settings
 from app.db import get_engine
+from app.digest.service import send as send_digest
 from app.logging_config import configure_logging
 from app.models import RunStatus, ScraperRun, Source
 from app.projects.service import run as link_projects
@@ -78,14 +79,14 @@ class Worker:
         client_factory: Callable[[Settings], PoliteClient] = http_client,
         today: Callable[[], date] = lambda: datetime.now(TIMEZONE).date(),
     ) -> None:
-        self._settings = settings
+        self.settings = settings
         self._sessions = session_factory
         self._client_factory = client_factory
         self._today = today
 
     def update_bulletins(self) -> None:
         """Recupera los días que falten, clasifica lo nuevo y lo agrupa por proyecto."""
-        with self._client_factory(self._settings) as client:
+        with self._client_factory(self.settings) as client:
             for scraper_type in BULLETIN_SCRAPERS:
                 self._catch_up(scraper_type(client))
         self.classify()
@@ -94,7 +95,7 @@ class Worker:
     def _catch_up(self, scraper: BoeScraper | BopaScraper) -> None:
         with self._sessions() as session:
             days = missing_days(
-                session, scraper.code, self._today(), self._settings.worker_lookback_days
+                session, scraper.code, self._today(), self.settings.worker_lookback_days
             )
         failures = 0
         for day in days:
@@ -107,12 +108,12 @@ class Worker:
 
     def classify(self) -> None:
         try:
-            llm = build_client(self._settings)
+            llm = build_client(self.settings)
         except ConfigError as exc:
             logger.warning("worker.classification_skipped", extra={"reason": str(exc)})
             return
         summary = classify_pending(
-            self._sessions, llm, self._settings, limit=self._settings.worker_classify_limit
+            self._sessions, llm, self.settings, limit=self.settings.worker_classify_limit
         )
         logger.info(
             "worker.classified",
@@ -125,13 +126,16 @@ class Worker:
         )
 
     def update_capacity(self) -> None:
-        with self._client_factory(self._settings) as client:
+        with self._client_factory(self.settings) as client:
             run_scraper(IdeCapacityScraper(client), self._sessions, self._today())
+
+    def send_digest(self) -> None:
+        send_digest(self._sessions, self.settings)
 
     def jobs(self) -> list[tuple[str, Callable[[], None], str]]:
         return [
-            ("bulletins", self.update_bulletins, self._settings.worker_bulletins_cron),
-            ("capacity", self.update_capacity, self._settings.worker_capacity_cron),
+            ("bulletins", self.update_bulletins, self.settings.worker_bulletins_cron),
+            ("capacity", self.update_capacity, self.settings.worker_capacity_cron),
         ]
 
     def run_once(self) -> bool:
@@ -160,6 +164,13 @@ def build_scheduler(worker: Worker) -> BlockingScheduler:
             CronTrigger.from_crontab(cron, timezone=TIMEZONE),
             id=name,
             next_run_time=datetime.now(UTC),
+        )
+    if worker.settings.digest_enabled:
+        # Solo a su hora: reiniciar el worker no debe mandar correos.
+        scheduler.add_job(
+            worker.send_digest,
+            CronTrigger.from_crontab(worker.settings.worker_digest_cron, timezone=TIMEZONE),
+            id="digest",
         )
     return scheduler
 

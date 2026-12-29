@@ -64,3 +64,23 @@ TECHNOLOGY_DESCRIPTIONS: dict[Technology, str] = {
     Technology.LINEA_SUBESTACION: "Solo infraestructura de red: líneas, subestaciones, CT.",
     Technology.OTRA: "Cualquier otra, o no aplica.",
 }
+
+# Nombres para personas (los mismos que usa el panel).
+CATEGORY_LABELS: dict[str, str] = {
+    Category.INFORMACION_PUBLICA: "Información pública",
+    Category.AUTORIZACION_ADMINISTRATIVA_PREVIA: "Autorización previa",
+    Category.AUTORIZACION_CONSTRUCCION: "Autorización de construcción",
+    Category.DECLARACION_UTILIDAD_PUBLICA: "Utilidad pública",
+    Category.EVALUACION_AMBIENTAL: "Evaluación ambiental",
+    Category.CONCURSO_CAPACIDAD: "Concurso de capacidad",
+    Category.OTRO_ENERGIA: "Otro del sector",
+    Category.NO_RELEVANTE: "No relevante",
+}
+TECHNOLOGY_LABELS: dict[str, str] = {
+    Technology.FOTOVOLTAICA: "Fotovoltaica",
+    Technology.EOLICA: "Eólica",
+    Technology.ALMACENAMIENTO: "Almacenamiento",
+    Technology.HIBRIDA: "Híbrida",
+    Technology.HIDROGENO: "Hidrógeno",
+    Technology.LINEA_SUBESTACION: "Línea o subestación",
+}

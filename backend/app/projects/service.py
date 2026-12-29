@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from geoalchemy2 import WKTElement
@@ -148,8 +148,15 @@ def link_projects(session: Session, *, rebuild: bool = False) -> LinkSummary:
     """
     # La tarea del worker y la CLI podrían coincidir: la segunda espera a la primera.
     session.execute(select(func.pg_advisory_xact_lock(_LOCK_ID)))
+    # Al reagrupar se conserva cuándo se vio cada anuncio: si no, el resumen por correo los
+    # contaría todos como novedades.
+    seen: dict[int, datetime] = {}
     if rebuild:
+        seen = {
+            event.bulletin_id: event.created_at for event in session.scalars(select(ProjectEvent))
+        }
         session.execute(delete(Project))
+        session.expunge_all()
 
     publications = {p.bulletin_id: p for p in _publications(session)}
     # Una nueva clasificación puede decir que ya no es un proyecto.
@@ -192,6 +199,7 @@ def link_projects(session: Session, *, rebuild: bool = False) -> LinkSummary:
                 bulletin_id=publication.bulletin_id,
                 match_method=method.value,
                 match_score=Decimal(str(round(score, 3))),
+                created_at=seen.get(publication.bulletin_id, func.now()),
             )
         )
 

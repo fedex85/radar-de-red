@@ -4,8 +4,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.classification.taxonomy import Technology
+from app.projects.matching import fold
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 PROJECT_DIR = BACKEND_DIR.parent
@@ -14,6 +17,10 @@ PROJECT_DIR = BACKEND_DIR.parent
 # Si existen los dos, el de backend/ tiene prioridad. Las variables de entorno reales (Docker,
 # CI) siempre ganan a los archivos.
 ENV_FILES = (PROJECT_DIR / ".env", BACKEND_DIR / ".env")
+
+
+def _split(value: str) -> list[str]:
+    return [part.strip() for part in value.split(",") if part.strip()]
 
 
 class Settings(BaseSettings):
@@ -47,6 +54,43 @@ class Settings(BaseSettings):
     worker_capacity_cron: str = "15 9 * * *"
     worker_lookback_days: int = 14
     worker_classify_limit: int = 100
+    worker_digest_cron: str = "30 9 * * *"
+
+    # Resumen por correo (opcional). Listas separadas por comas.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    digest_from: str | None = None
+    digest_recipients: str = ""
+    digest_provinces: str = ""  # vacío: todas
+    digest_technologies: str = ""  # vacío: todas
+    panel_url: str | None = None
+
+    @field_validator("digest_technologies")
+    @classmethod
+    def _known_technologies(cls, value: str) -> str:
+        unknown = set(_split(value)) - {technology.value for technology in Technology}
+        if unknown:
+            raise ValueError(f"Tecnologías desconocidas: {', '.join(sorted(unknown))}")
+        return value
+
+    @property
+    def digest_enabled(self) -> bool:
+        return bool(self.smtp_host and self.digest_from and self.digest_recipient_list)
+
+    @property
+    def digest_recipient_list(self) -> list[str]:
+        return list(dict.fromkeys(_split(self.digest_recipients)))
+
+    @property
+    def digest_province_set(self) -> frozenset[str]:
+        return frozenset(fold(province) for province in _split(self.digest_provinces))
+
+    @property
+    def digest_technology_set(self) -> frozenset[str]:
+        return frozenset(_split(self.digest_technologies))
 
 
 @lru_cache
