@@ -3,59 +3,52 @@
 [Español](README.md) · **English**
 
 [![CI](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml/badge.svg)](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-4169E1?logo=postgresql&logoColor=white)
+![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 
-Radar de Red ("Grid Radar") answers two questions about the Spanish electricity grid:
+**A map that shows where the Spanish electricity grid still has room, and which energy projects are going
+through permitting.** The name means "Grid Radar".
 
-1. **Where is there capacity left** to connect a new power plant?
-2. **Which energy projects are going through permitting**, and what stage are they at?
-
-The information is public, but it is scattered across distribution companies' files and hundreds of
-daily notices in official gazettes. The application downloads it every day, classifies the notices with
-AI, groups them by project and shows everything on a map.
-
-![Radar de Red dashboard with key figures, capacity map and gazette feed](docs/img/panel.jpg)
+![Tour of Radar de Red: dashboard, map, project detail, table and mobile](docs/img/recorrido.en.gif)
 
 *Real data from 29 December 2026. The interface is in Spanish.*
 
-## Contents
+## The problem it solves
 
-- [What the dashboard shows](#what-the-dashboard-shows)
-- [How it works](#how-it-works)
-- [Decisions worth explaining](#decisions-worth-explaining)
-- [Tech stack](#tech-stack)
-- [Getting started](#getting-started)
-- [Deploying the demo](#deploying-the-demo)
-- [Tests and quality](#tests-and-quality)
-- [Limitations and improvements](#limitations-and-improvements)
-- [Sources and attribution](#sources-and-attribution)
+Before building a solar plant, a wind farm or a battery, you need to know two things: whether there is
+capacity to connect nearby, and which other projects are under way. It is all public, but scattered:
 
-## What the dashboard shows
+- **Capacity** is published by each distribution company, in files with thousands of rows.
+- **Projects** appear in official gazettes, among hundreds of unrelated notices.
 
-### The map
+Radar de Red downloads that information every day, uses AI to understand the notices and brings everything
+together on one screen.
+
+## What you can do with it
+
+### See where there is capacity
 
 ![Map detail with seven numbered elements](docs/img/mapa-explicado.jpg)
 
-1. **Ring:** several nearby substations. The number says how many, and the outline shows what share has
-   high, medium or no capacity. Clicking it zooms in.
-2. **Solid green dot:** a substation with 10 MW or more available at its best connection point.
-3. **Hollow red circle:** a substation with no capacity left. Both colour and shape change, so it also
-   works for colour-blind users.
-4. **Diamond:** a project in permitting, with its power.
-5. **Detail:** project data and a link to the official notice.
-6. **Notice:** published capacity is indicative; every request needs a study by the grid operator.
-7. **Link to the table:** the project picked on the map is highlighted in the table, and vice versa.
+| | What it is | What it means |
+|:-:|---|---|
+| **1** | Ring with a number | Several substations together. The outline shows what share has capacity |
+| **2** | Green dot | Substation with 10 MW or more available |
+| **3** | Hollow red circle | Substation with no capacity left |
+| **4** | White diamond | Project in permitting, with its power |
+| **5** | Detail window | Project data and a link to the official notice |
+| **6** | Notice | The figure is indicative: every request needs a study |
+| **7** | Highlighted row | The project picked on the map, also shown in the table |
 
-### The projects
+### Follow the projects
 
 ![Project table with technology, power, location and latest step](docs/img/proyectos.jpg)
 
-A project appears in several notices while it is being processed. The table brings them together in a
-single row, with the latest step and the history. It can be sorted, filtered by technology and searched
-by name, developer, province or case number.
-
-### On mobile
-
-<img src="docs/img/movil.jpg" alt="Radar de Red map on a phone" width="300">
+Each row brings together all the notices about one project. You can search, sort, filter by technology and
+open the permitting history.
 
 ## How it works
 
@@ -76,24 +69,21 @@ flowchart LR
     API --> UI["Dashboard<br/>Vue + MapLibre"]
 ```
 
-1. **Download.** The worker checks the gazettes twice a day and grid capacity once a day. If it has been
-   down, it catches up on the missing days.
-2. **Filter.** Only notices with energy terms in the title reach the AI.
-3. **Classification.** An LLM assigns the permitting step and technology, and extracts developer, power
-   and municipality. The answer is validated JSON; if it is wrong, the error is sent back so the model
-   can fix it.
-4. **Matching.** The notice is checked against the projects that already exist.
-5. **Access.** The API serves GeoJSON and key figures, and the dashboard displays them.
-
-### Current sources
+1. **Downloads** the gazettes and grid capacity daily, and catches up on missing days.
+2. **Filters** the notices about energy.
+3. **Classifies each notice with AI**: which permitting step, which technology, who is behind it, how many
+   MW and in which municipality.
+4. **Groups** the notices that belong to the same project.
+5. **Shows** the result on the map and in the table.
 
 | Source | What it provides | How it is read |
 |---|---|---|
-| BOE (Spain's official gazette) | Notices and decisions from the whole country | Open data API; text in HTML |
-| BOPA (Asturias regional gazette) | Regional permits | HTML summary; text in PDF |
-| i-DE (Iberdrola's distribution company) | Capacity of 1,065 substations and 2,989 connection points | CSV in the common format set by the regulator (CNMC) |
+| [BOE](https://www.boe.es), Spain's official gazette | Notices from the whole country | Open data API and HTML |
+| [BOPA](https://miprincipado.asturias.es/bopa), Asturias regional gazette | Regional permits | HTML and PDF |
+| [i-DE](https://www.i-de.es) (Iberdrola) | Capacity of 1,065 substations | Monthly CSV |
 
-### When two notices are the same project
+<details>
+<summary><strong>How does it know that two notices are about the same project?</strong></summary>
 
 ```mermaid
 flowchart TD
@@ -111,21 +101,20 @@ flowchart TD
 When in doubt, they stay apart: a duplicate can be seen and fixed, but a wrong merge mixes data without
 anyone noticing. The dashboard shows why each notice was joined.
 
-## Decisions worth explaining
+</details>
 
-- **The AI proposes and the code checks.** The BOE published a plant of "2,220 MW", with a Spanish
-  decimal comma (2.22 MW). The model read 2220 MW, with 97% confidence. Power is now checked against the
-  original text, and the AI's answer is kept unchanged so it can be audited.
-- **Confidence is not calibrated, and the dashboard says so.** The percentage is the one the model
-  reports. Below 90%, the notice is flagged for human review.
-- **robots.txt is truly respected.** Python's standard parser does not understand the wildcards used by
-  the BOPA site and treated forbidden pages as allowed. The project has its own parser, following
-  RFC 9309, plus pauses between requests and retries.
-- **Days without a gazette cause no mix-ups.** On those days the BOPA site silently shows the latest
-  issue. The scraper checks the date in the heading before saving anything.
-- **One failure does not stop the rest.** Every run is logged. If a site changes its structure, the
-  response is stored so the problem can be diagnosed.
-- **No made-up data.** If a municipality is ambiguous, the project is not drawn on the map.
+## Real problems I solved
+
+| What happened | What it does now |
+|---|---|
+| The AI read "2,220 MW" (2.22 MW, with a Spanish decimal comma) as 2220 MW, with 97% confidence | The code checks power against the original text and keeps the AI's answer for auditing |
+| The same project changes its power from one notice to the next | It is identified by its case number, not by its MW |
+| Python's robots.txt parser ignores wildcards and treated forbidden pages as allowed | Custom parser following RFC 9309 |
+| On days without a gazette, the BOPA site silently shows the latest one | The date is checked before saving |
+| When the AI's daily quota ran out, the process kept trying every notice | It stops, and the next run picks up where it left off |
+
+If one source fails, the others carry on. The AI's confidence is shown as "not calibrated" because it is the
+one the model itself reports. Below 90%, the notice is flagged for human review.
 
 ## Tech stack
 
@@ -138,21 +127,34 @@ anyone noticing. The dashboard shows why each notice was joined.
 | Frontend | Vue 3, TypeScript, Vite, MapLibre GL; types generated from OpenAPI |
 | Infrastructure | Docker Compose, Caddy, GitHub Actions |
 
-```
-backend/    API, scrapers, classification, projects, worker and migrations
-frontend/   Dashboard and Caddy configuration
-docs/       Images for this document
-PLAN.md     Phased plan, decisions and risks (in Spanish)
-CLAUDE.md   Rules for AI agents working in the repository (in Spanish)
-```
+More than 200 tests across backend and frontend. CI runs them on every change, checks style and types, and
+verifies that the application starts in Docker.
 
-## Getting started
+## Try it on your computer
 
-You need Docker, Node 22 or later and [uv](https://docs.astral.sh/uv/). To classify notices you also need
-a free [Groq](https://console.groq.com/keys) key.
+You only need [Docker](https://www.docker.com/products/docker-desktop/).
 
 ```sh
+git clone https://github.com/fedex85/radar-de-red.git
+cd radar-de-red
 cp .env.example .env              # PowerShell: Copy-Item .env.example .env
+docker compose --profile demo up -d --build
+```
+
+Open <http://localhost:8080>. The first time, it takes a few minutes to build the images and download the
+data; reload the page to see it arrive.
+
+**To classify notices** you need a free [Groq](https://console.groq.com/keys) key: set it in `.env` as
+`GROQ_API_KEY`, along with the model in `GROQ_MODEL`, and repeat the last command. Without a key, the
+capacity map still works, but no projects are detected.
+
+<details>
+<summary><strong>Development setup</strong></summary>
+
+You need Docker, Node 22 or later and [uv](https://docs.astral.sh/uv/). In `.env`, use the same password in
+`POSTGRES_PASSWORD` and inside `DATABASE_URL`.
+
+```sh
 docker compose up -d db
 
 cd backend
@@ -170,11 +172,10 @@ npm install
 npm run dev                                 # dashboard at http://localhost:5173
 ```
 
-In `.env`, set the database password (also inside `DATABASE_URL`), `GROQ_API_KEY` and `GROQ_MODEL`. List
-the available models with `uv run python -m app.classification --list-models`.
+The first run downloads two weeks of gazettes. Groq's free plan allows about 60 classifications a day; the
+rest continues in the next run.
 
-> The first run downloads two weeks of gazettes. Groq's free plan allows about 60 classifications a day;
-> if the quota runs out, the worker stops and the next run picks up where it left off.
+</details>
 
 <details>
 <summary><strong>Running each step on its own</strong></summary>
@@ -197,17 +198,26 @@ Running any of these commands again does not create duplicates.
 
 </details>
 
-## Deploying the demo
-
-The `demo` profile in Docker Compose starts the database, the API, the worker and the dashboard served by
-Caddy:
+<details>
+<summary><strong>Tests</strong></summary>
 
 ```sh
-docker compose --profile demo up -d --build         # http://localhost:8080
+# backend/ (RUN_INTEGRATION=1 adds the tests against PostGIS)
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+
+# frontend/
+npm run lint && npm run test:unit && npm run build
 ```
 
-On a server with ports 80 and 443 open and a domain pointing to its IP, add this to `.env` and run the
-same command. The HTTPS certificate is obtained and renewed automatically.
+> Integration tests **empty the tables** of the database set in `DATABASE_URL`: use one just for testing.
+
+</details>
+
+<details>
+<summary><strong>Publishing it on a server</strong></summary>
+
+With ports 80 and 443 open and a domain pointing to the server, add this to `.env` and run the same Docker
+command. The HTTPS certificate is obtained and renewed automatically.
 
 ```sh
 APP_ENV=production
@@ -218,20 +228,20 @@ WEB_HTTPS_PORT=443
 
 The database and the API only listen on the server itself, and only the worker receives the AI keys.
 
-## Tests and quality
+</details>
 
-More than 200 tests across backend and frontend. Scraping tests use trimmed real responses (and sample PDFs), so they do
-not depend on the network. CI runs everything on every change and checks that the demo starts in Docker.
+<details>
+<summary><strong>Repository structure</strong></summary>
 
-```sh
-# backend/ (RUN_INTEGRATION=1 adds the tests against PostGIS; use a database just for testing)
-uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
-
-# frontend/
-npm run lint && npm run test:unit && npm run build
+```
+backend/    API, scrapers, classification, projects, worker and migrations
+frontend/   Dashboard and Caddy configuration
+docs/       Images for this document
+PLAN.md     Phased plan, decisions and risks (in Spanish)
+CLAUDE.md   Rules for AI agents working in the repository (in Spanish)
 ```
 
-> Integration tests **empty the tables** of the database set in `DATABASE_URL`.
+</details>
 
 ## Limitations and improvements
 

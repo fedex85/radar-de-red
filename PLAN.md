@@ -81,7 +81,8 @@ README con capturas, despliegue de una demo y CI en verde en cada paso.
 
 - ✅ Worker programado y paquete de despliegue (Docker Compose + Caddy).
 - ✅ README en español e inglés, con capturas y diagramas.
-- Pendiente: servidor y dominio para la demo pública.
+- Decisión: de momento no hay demo pública. El repositorio hace de presentación (GIF, capturas y arranque
+  con un solo comando de Docker). El despliegue queda preparado para más adelante.
 
 ## Taxonomía (borrador)
 

@@ -3,59 +3,53 @@
 **Español** · [English](README.en.md)
 
 [![CI](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml/badge.svg)](https://github.com/fedex85/radar-de-red/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-4169E1?logo=postgresql&logoColor=white)
+![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 
-Radar de Red responde a dos preguntas sobre la red eléctrica española:
+**Un mapa que muestra dónde queda sitio en la red eléctrica española y qué proyectos de energía se
+están tramitando.**
 
-1. **¿Dónde queda capacidad** para conectar una planta nueva?
-2. **¿Qué proyectos de energía se están tramitando**, y en qué fase están?
-
-La información es pública, pero está repartida entre los ficheros de las distribuidoras y cientos
-de anuncios diarios en boletines oficiales. La aplicación la descarga cada día, clasifica los
-anuncios con IA, los agrupa por proyecto y lo muestra todo en un mapa.
-
-![Panel de Radar de Red con indicadores, mapa de capacidad y boletines](docs/img/panel.jpg)
+![Recorrido por Radar de Red: panel, mapa, detalle de un proyecto, tabla y móvil](docs/img/recorrido.es.gif)
 
 *Datos reales del 29 de diciembre de 2026.*
 
-## Contenido
+## Qué problema resuelve
 
-- [Qué se ve en el panel](#qué-se-ve-en-el-panel)
-- [Cómo funciona](#cómo-funciona)
-- [Decisiones que merece la pena explicar](#decisiones-que-merece-la-pena-explicar)
-- [Tecnologías](#tecnologías)
-- [Ponerlo en marcha](#ponerlo-en-marcha)
-- [Desplegar la demo](#desplegar-la-demo)
-- [Tests y calidad](#tests-y-calidad)
-- [Limitaciones y mejoras](#limitaciones-y-mejoras)
-- [Fuentes y atribuciones](#fuentes-y-atribuciones)
+Para construir una planta solar, un parque eólico o unas baterías hay que saber dos cosas: si queda
+capacidad para conectarse cerca y qué otros proyectos hay en marcha. Todo eso es público, pero está
+repartido:
 
-## Qué se ve en el panel
+- La **capacidad** la publica cada distribuidora en ficheros con miles de filas.
+- Los **proyectos** aparecen en boletines oficiales, entre cientos de anuncios sin relación.
 
-### El mapa
+Radar de Red descarga esa información cada día, usa IA para entender los anuncios y lo reúne todo en
+una pantalla.
+
+## Qué puedes hacer con él
+
+### Ver dónde hay capacidad
 
 ![Detalle del mapa con siete elementos numerados](docs/img/mapa-explicado.jpg)
 
-1. **Anillo:** varias subestaciones cercanas. El número dice cuántas y el contorno, qué parte tiene
-   capacidad alta, media o agotada. Al pulsarlo, el mapa se acerca.
-2. **Punto verde relleno:** subestación con 10 MW o más disponibles en su mejor punto de conexión.
-3. **Círculo rojo hueco:** subestación sin capacidad. Cambian el color y la forma, para que se
-   distinga también con daltonismo.
-4. **Rombo:** proyecto en tramitación, con su potencia.
-5. **Detalle:** datos del proyecto y enlace al anuncio oficial.
-6. **Aviso:** la capacidad publicada es orientativa; cada solicitud requiere un estudio del gestor.
-7. **Enlace con la tabla:** el proyecto elegido en el mapa se destaca en la tabla, y al revés.
+| | Qué es | Qué significa |
+|:-:|---|---|
+| **1** | Anillo con un número | Varias subestaciones juntas. El contorno muestra qué parte tiene capacidad |
+| **2** | Punto verde | Subestación con 10 MW o más disponibles |
+| **3** | Círculo rojo hueco | Subestación sin capacidad |
+| **4** | Rombo blanco | Proyecto en tramitación, con su potencia |
+| **5** | Ventana de detalle | Datos del proyecto y enlace al anuncio oficial |
+| **6** | Aviso | El dato es orientativo: cada solicitud requiere un estudio |
+| **7** | Fila destacada | El proyecto elegido en el mapa, también en la tabla |
 
-### Los proyectos
+### Seguir los proyectos
 
 ![Tabla de proyectos con tecnología, potencia, ubicación y último trámite](docs/img/proyectos.jpg)
 
-Un proyecto aparece en varios anuncios durante su tramitación. La tabla los reúne en una sola fila,
-con el último trámite y el historial. Se puede ordenar, filtrar por tecnología y buscar por nombre,
-promotor, provincia o expediente.
-
-### En el móvil
-
-<img src="docs/img/movil.jpg" alt="Mapa de Radar de Red en un móvil" width="300">
+Cada fila reúne todos los anuncios de un proyecto. Se puede buscar, ordenar, filtrar por tecnología y
+abrir el historial de trámites.
 
 ## Cómo funciona
 
@@ -76,23 +70,21 @@ flowchart LR
     API --> UI["Panel<br/>Vue + MapLibre"]
 ```
 
-1. **Descarga.** El worker consulta los boletines dos veces al día y la capacidad de red una vez. Si
-   ha estado parado, recupera los días que falten.
-2. **Filtro.** Solo pasan a la IA los anuncios con términos de energía en el título.
-3. **Clasificación.** Un LLM asigna trámite y tecnología, y extrae promotor, potencia y municipio. La
-   respuesta es JSON validado; si no es correcta, se le devuelve el error para que la corrija.
-4. **Agrupación.** Se decide si el anuncio pertenece a un proyecto que ya existe.
-5. **Consulta.** La API sirve GeoJSON e indicadores, y el panel los muestra.
-
-### Fuentes actuales
+1. **Descarga** los boletines y la capacidad de red a diario, y recupera los días que falten.
+2. **Filtra** los anuncios que hablan de energía.
+3. **Clasifica con IA** cada anuncio: qué trámite es, qué tecnología, quién lo promueve, cuántos MW y
+   en qué municipio.
+4. **Agrupa** los anuncios que son del mismo proyecto.
+5. **Muestra** el resultado en el mapa y en la tabla.
 
 | Fuente | Qué aporta | Cómo se lee |
 |---|---|---|
-| BOE | Anuncios y resoluciones de todo el Estado | API de datos abiertos; texto en HTML |
-| BOPA (Asturias) | Autorizaciones autonómicas | Sumario HTML; texto en PDF |
-| i-DE (Iberdrola) | Capacidad de 1.065 subestaciones y 2.989 puntos de conexión | CSV en el formato común de la CNMC |
+| [BOE](https://www.boe.es) | Anuncios de todo el Estado | API de datos abiertos y HTML |
+| [BOPA](https://miprincipado.asturias.es/bopa) | Autorizaciones de Asturias | HTML y PDF |
+| [i-DE](https://www.i-de.es) (Iberdrola) | Capacidad de 1.065 subestaciones | CSV mensual |
 
-### Cuándo dos anuncios son el mismo proyecto
+<details>
+<summary><strong>¿Cómo sabe que dos anuncios son del mismo proyecto?</strong></summary>
 
 ```mermaid
 flowchart TD
@@ -110,21 +102,20 @@ flowchart TD
 Ante la duda no se unen: un duplicado se ve y se corrige, pero una fusión equivocada mezcla datos sin
 que nadie lo note. El panel muestra por qué se unió cada anuncio.
 
-## Decisiones que merece la pena explicar
+</details>
 
-- **La IA propone y el código comprueba.** El BOE publicó una planta de "2,220 MW" y el modelo leyó
-  2.220 MW, con un 97 % de confianza. La potencia se contrasta ahora con el texto original, y la
-  respuesta de la IA se conserva sin cambios para poder auditarla.
-- **La confianza no está calibrada, y se dice.** El porcentaje es el que declara el modelo. Por debajo
-  del 90 %, el anuncio queda marcado para revisión humana.
-- **El robots.txt se respeta de verdad.** El lector estándar de Python no entiende los comodines que
-  usa la web del BOPA y daba por permitidas páginas prohibidas. El proyecto tiene uno propio según la
-  RFC 9309, además de pausas entre peticiones y reintentos.
-- **Los días sin boletín no engañan.** La web del BOPA muestra entonces el último publicado, sin
-  avisar. El scraper comprueba la fecha del encabezado antes de guardar nada.
-- **Un fallo no detiene el resto.** Cada ejecución queda registrada. Si una web cambia de estructura,
-  se guarda la respuesta recibida para poder diagnosticarlo.
-- **No se inventan datos.** Si un municipio es ambiguo, el proyecto no se dibuja en el mapa.
+## Problemas reales que resolví
+
+| Lo que pasaba | Lo que hace ahora |
+|---|---|
+| La IA leyó "2,220 MW" como 2.220 MW, con un 97 % de confianza | El código contrasta la potencia con el texto original y conserva la respuesta de la IA para auditarla |
+| El mismo proyecto cambia de potencia entre un anuncio y otro | Se identifica por su número de expediente, no por los MW |
+| El lector de robots.txt de Python ignora los comodines y daba por permitidas páginas prohibidas | Lector propio según la RFC 9309 |
+| Los días sin boletín, la web del BOPA muestra el último sin avisar | Se comprueba la fecha antes de guardar |
+| Al agotar el cupo diario de la IA, el proceso insistía con cada anuncio | Se detiene y la siguiente pasada continúa donde se quedó |
+
+Además, si una fuente falla no afecta a las demás, y la confianza de la IA se muestra como "sin calibrar"
+porque es la que declara el propio modelo. Por debajo del 90 %, el anuncio se marca para revisión humana.
 
 ## Tecnologías
 
@@ -137,21 +128,34 @@ que nadie lo note. El panel muestra por qué se unió cada anuncio.
 | Frontend | Vue 3, TypeScript, Vite, MapLibre GL; tipos generados desde OpenAPI |
 | Infraestructura | Docker Compose, Caddy, GitHub Actions |
 
-```
-backend/    API, scrapers, clasificación, proyectos, worker y migraciones
-frontend/   Panel y configuración de Caddy
-docs/       Imágenes de este documento
-PLAN.md     Plan por fases, decisiones y riesgos
-CLAUDE.md   Reglas para agentes de IA que trabajen en el repositorio
-```
+Más de 200 tests entre backend y frontend. La CI los ejecuta en cada cambio, revisa el estilo y los tipos,
+y comprueba que la aplicación arranca en Docker.
 
-## Ponerlo en marcha
+## Probarlo en tu ordenador
 
-Necesitas Docker, Node 22 o posterior y [uv](https://docs.astral.sh/uv/). Para clasificar, además, una
-clave gratuita de [Groq](https://console.groq.com/keys).
+Solo necesitas [Docker](https://www.docker.com/products/docker-desktop/).
 
 ```sh
+git clone https://github.com/fedex85/radar-de-red.git
+cd radar-de-red
 cp .env.example .env              # PowerShell: Copy-Item .env.example .env
+docker compose --profile demo up -d --build
+```
+
+Abre <http://localhost:8080>. La primera vez tarda unos minutos en construir las imágenes y descargar los
+datos; recarga la página para verlos llegar.
+
+**Para clasificar los anuncios** hace falta una clave gratuita de [Groq](https://console.groq.com/keys):
+ponla en `.env` como `GROQ_API_KEY`, junto con el modelo en `GROQ_MODEL`, y repite el último comando. Sin
+clave, el mapa de capacidad funciona igual, pero no se detectan proyectos.
+
+<details>
+<summary><strong>Instalación para desarrollar</strong></summary>
+
+Necesitas Docker, Node 22 o posterior y [uv](https://docs.astral.sh/uv/). En `.env`, usa la misma
+contraseña en `POSTGRES_PASSWORD` y dentro de `DATABASE_URL`.
+
+```sh
 docker compose up -d db
 
 cd backend
@@ -169,13 +173,10 @@ npm install
 npm run dev                                 # panel en http://localhost:5173
 ```
 
-En `.env` hay que poner la contraseña de la base de datos (también dentro de `DATABASE_URL`),
-`GROQ_API_KEY` y `GROQ_MODEL`. Los modelos disponibles se ven con
-`uv run python -m app.classification --list-models`.
+La primera pasada descarga dos semanas de boletines. Con el plan gratuito de Groq caben unas 60
+clasificaciones al día; el resto continúa en la siguiente pasada.
 
-> La primera pasada descarga dos semanas de boletines. Con el plan gratuito de Groq caben unas 60
-> clasificaciones al día; si se agota el cupo, el worker se detiene y la siguiente pasada continúa
-> donde se quedó.
+</details>
 
 <details>
 <summary><strong>Lanzar cada paso por separado</strong></summary>
@@ -198,17 +199,27 @@ Repetir cualquiera de estos comandos no crea duplicados.
 
 </details>
 
-## Desplegar la demo
-
-El perfil `demo` de Docker Compose levanta la base de datos, la API, el worker y el panel servido con
-Caddy:
+<details>
+<summary><strong>Tests</strong></summary>
 
 ```sh
-docker compose --profile demo up -d --build         # http://localhost:8080
+# backend/ (RUN_INTEGRATION=1 añade los tests contra PostGIS)
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+
+# frontend/
+npm run lint && npm run test:unit && npm run build
 ```
 
-En un servidor con los puertos 80 y 443 abiertos y un dominio que apunte a su IP, añade esto a `.env` y
-ejecuta el mismo comando. El certificado HTTPS se obtiene y se renueva solo.
+> Los tests de integración **vacían las tablas** de la base de datos que indique `DATABASE_URL`: usa una
+> solo para pruebas.
+
+</details>
+
+<details>
+<summary><strong>Publicarlo en un servidor</strong></summary>
+
+Con los puertos 80 y 443 abiertos y un dominio que apunte al servidor, añade esto a `.env` y lanza el mismo
+comando de Docker. El certificado HTTPS se obtiene y se renueva solo.
 
 ```sh
 APP_ENV=production
@@ -220,20 +231,20 @@ WEB_HTTPS_PORT=443
 La base de datos y la API solo escuchan en el propio servidor, y las claves de IA solo las recibe el
 worker.
 
-## Tests y calidad
+</details>
 
-Más de 200 tests entre backend y frontend. Los de scraping usan respuestas reales recortadas (y PDF de prueba), así que
-no dependen de la red. La CI ejecuta todo en cada cambio y comprueba que la demo arranca en Docker.
+<details>
+<summary><strong>Estructura del repositorio</strong></summary>
 
-```sh
-# backend/ (RUN_INTEGRATION=1 añade los tests contra PostGIS; usa una base de datos solo para pruebas)
-uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
-
-# frontend/
-npm run lint && npm run test:unit && npm run build
+```
+backend/    API, scrapers, clasificación, proyectos, worker y migraciones
+frontend/   Panel y configuración de Caddy
+docs/       Imágenes de este documento
+PLAN.md     Plan por fases, decisiones y riesgos
+CLAUDE.md   Reglas para agentes de IA que trabajen en el repositorio
 ```
 
-> Los tests de integración **vacían las tablas** de la base de datos que indique `DATABASE_URL`.
+</details>
 
 ## Limitaciones y mejoras
 
